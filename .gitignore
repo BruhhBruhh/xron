@@ -1,0 +1,17 @@
+# Never publish secrets or local state.
+.env
+.env.*
+*.key
+*.pem
+secrets/
+ssh_*.json
+
+# Build / runtime output
+build/
+*.log
+*.tar.gz
+*.tgz
+*.zip
+__pycache__/
+*.pyc
+.DS_Store

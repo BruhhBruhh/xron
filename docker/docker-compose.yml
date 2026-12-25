@@ -1,0 +1,29 @@
+# xron — docker compose for a local or self-hosted GPU box.
+#   WALLET_ADDR=0xYourAddress docker compose -f docker/docker-compose.yml up --build
+services:
+  xron:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: xron:latest
+    environment:
+      WALLET_ADDR: "${WALLET_ADDR:?set WALLET_ADDR=0xYourAddress}"
+      DRY_RUN: "${DRY_RUN:-0}"
+      MINE_SECONDS: "${MINE_SECONDS:-0}"
+      MODE: "${MODE:-gpu}"
+      BATCH: "${BATCH:-384}"
+      DEPTH: "${DEPTH:-3}"
+    # Persist the compiled CUDA kernel so restarts skip the ~minutes rebuild.
+    volumes:
+      - xron-cache:/opt/xron/cache
+    restart: unless-stopped
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  xron-cache:
