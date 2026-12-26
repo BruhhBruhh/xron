@@ -137,6 +137,11 @@
           <button class="btn ghost sm" id="disconnectBtn">Disconnect</button>
         </div>
       </div>
+      <div style="margin-top:15px;display:flex;align-items:baseline;gap:13px;flex-wrap:wrap">
+        <span style="color:var(--dim);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase">total holdings</span>
+        <span id="totalUsd" style="font-size:30px;font-weight:600;color:var(--green)">—</span>
+        <span class="muted" id="totalSub" style="font-size:12px"></span>
+      </div>
     </div>
 
     <div class="card hide" id="zeroHint" style="border-color:#3a2f15;background:linear-gradient(180deg,#140f05,#0d0a04);margin-bottom:16px">
@@ -163,12 +168,33 @@
         <div class="stat">
           <div class="k"><span class="mint" style="background:var(--purple)"></span> X.BLK · superblocks</div>
           <div class="v" id="xblkBal" style="font-size:22px">—</div>
-          <div class="sub">rare super-block rewards</div>
+          <div class="sub" id="xblkSub">rare super-block rewards</div>
         </div>
         <div class="stat">
           <div class="k"><span class="mint" style="background:var(--blue)"></span> XUNI</div>
           <div class="v" id="xuniBal" style="font-size:22px">—</div>
-          <div class="sub">time-window blocks</div>
+          <div class="sub" id="xuniSub">time-window blocks</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="releaseCard">
+      <div class="sectitle">reward releases · on-chain settlement</div>
+      <div class="grid">
+        <div class="stat">
+          <div class="k">⟲ last release</div>
+          <div class="v" id="lastRel" style="font-size:19px">—</div>
+          <div class="sub" id="lastRelSub">XNM / X.BLK / XUNI land in a monthly batch</div>
+        </div>
+        <div class="stat">
+          <div class="k">⏭ next release (est.)</div>
+          <div class="v" id="nextRel" style="font-size:19px">—</div>
+          <div class="sub" id="nextRelSub">~30 days after the last, ~18:30 UTC</div>
+        </div>
+        <div class="stat">
+          <div class="k">⛓ how it settles</div>
+          <div class="v" style="font-size:14px;line-height:1.55">treasury transfer<br>+ xen8 <span class="muted">UpdateRecordV2</span></div>
+          <div class="sub">batched, not per-block · <a href="https://docs.xenblocks.io/mining/xnm" target="_blank" style="color:var(--green)">halving emission ↗</a></div>
         </div>
       </div>
     </div>
@@ -226,17 +252,23 @@ const MINTS = {
   XBLK: "XBLKLmxhADMVX3DsdwymvHyYbBYfKa5eKhtpiQ2kj7T",
   XUNI: "XUNigZPoe8f657NkRf7KF8tqj9ekouT4SoECsD6G2Bm",
 };
-// pool vaults for on-chain pricing (stable addresses)
+// pool vaults for on-chain pricing (stable addresses) — token vault + its WXNT vault
 const VAULT = {
-  xnm_xnm:  "CHKUdSX9oBCGgMXot8CeGF9JYn9P4RG88NVkAet785Vz", // XNM in XNM/XNT pool
-  xnm_wxnt: "AwrhjzADwZ38LEE6zxXf2k18YF1QKwH3ZZAeZ1ZZG9gF", // WXNT in XNM/XNT pool
+  xnm_tok:  "CHKUdSX9oBCGgMXot8CeGF9JYn9P4RG88NVkAet785Vz", // XNM  in XNM/XNT pool
+  xnm_wxnt: "AwrhjzADwZ38LEE6zxXf2k18YF1QKwH3ZZAeZ1ZZG9gF",
+  xblk_tok: "6k2hP1NkV8aDhXa3vBjdBgVcQ2GJzn8tNCkWEXB7ypSc", // X.BLK in X.BLK/XNT pool
+  xblk_wxnt:"CLphX3rVZzRbp6XfCDLnqPnUhYZbMQhjYfYhLyLGJbV4",
+  xuni_tok: "3Ar9LtKBsXXp2zNmBzVRNph1LHRrGXMZ9AqKUdHRWihe", // XUNI in XUNI/XNT pool
+  xuni_wxnt:"92fg39Xxs1eR5Tp5uzXRQv2wahi8BpxBW1M7dNW2xgKz",
   xnt_wxnt: "8wvV4HKBDFMLEUkVWp1WPNa5ano99XCm3f9t3troyLb", // WXNT in XNT/USDC.X pool
   xnt_usdc: "7iw2adw8Af7x3pY7gj5RwczFXuGjCoX92Gfy3avwXQtg", // USDC.X in XNT/USDC.X pool
 };
+const RELEASE_DAYS = 30; // XNM/X.BLK/XUNI settle in a ~monthly on-chain batch
 const REFRESH_MS = 20000;
 
 let owner = null, ownerKind = "", provider = null, timer = null, countdownTimer = null;
 let lastPrice = null;
+let xnmAcct = null, relLoaded = false;
 
 /* ---------- rpc ---------- */
 async function rpc(method, params){
@@ -249,19 +281,20 @@ async function rpc(method, params){
 
 /* ---------- price (fully on-chain) ---------- */
 async function getPrices(){
-  const res = await rpc("getMultipleAccounts",
-    [[VAULT.xnm_xnm,VAULT.xnm_wxnt,VAULT.xnt_wxnt,VAULT.xnt_usdc],{encoding:"jsonParsed"}]);
+  const keys=[VAULT.xnm_tok,VAULT.xnm_wxnt,VAULT.xblk_tok,VAULT.xblk_wxnt,
+              VAULT.xuni_tok,VAULT.xuni_wxnt,VAULT.xnt_wxnt,VAULT.xnt_usdc];
+  const res = await rpc("getMultipleAccounts",[keys,{encoding:"jsonParsed"}]);
   const amt = a => a?.data?.parsed?.info?.tokenAmount?.uiAmount ?? 0;
-  const xnmR=amt(res.value[0]), wxntR=amt(res.value[1]), wxnt2=amt(res.value[2]), usdcR=amt(res.value[3]);
-  if(!xnmR||!wxntR||!wxnt2||!usdcR) throw new Error("pool read failed");
-  const xntPerXnm = wxntR / xnmR;
-  const usdPerXnt = usdcR / wxnt2;
-  return { xnmUsd: xntPerXnm*usdPerXnt, xntUsd: usdPerXnt, xntPerXnm };
+  const [xnm,xnmW,xblk,xblkW,xuni,xuniW,xntW,usdc]=res.value.map(amt);
+  if(!xntW||!usdc) throw new Error("pool read failed");
+  const usdPerXnt = usdc/xntW;
+  const px = (tok,wx)=> (tok&&wx)? (wx/tok)*usdPerXnt : null;
+  return { xntUsd:usdPerXnt, xnmUsd:px(xnm,xnmW), xblkUsd:px(xblk,xblkW), xuniUsd:px(xuni,xuniW) };
 }
 
 /* ---------- balances ---------- */
 async function getBalances(addr){
-  const out = {XNM:0, XBLK:0, XUNI:0};
+  const out = {XNM:0, XBLK:0, XUNI:0, accts:{}};
   const byMint = {}; byMint[MINTS.XNM]="XNM"; byMint[MINTS.XBLK]="XBLK"; byMint[MINTS.XUNI]="XUNI";
   for(const prog of [TOKEN2022, TOKEN]){
     let res;
@@ -270,10 +303,34 @@ async function getBalances(addr){
     for(const a of (res.value||[])){
       const info = a.account.data.parsed.info;
       const key = byMint[info.mint];
-      if(key) out[key] += info.tokenAmount.uiAmount || 0;
+      if(key){ out[key] += info.tokenAmount.uiAmount || 0; out.accts[key] = a.pubkey; }
     }
   }
   return out;
+}
+
+// release history: when did XNM batches land, and how big was the last one?
+async function getReleases(xnmAcct){
+  if(!xnmAcct) return null;
+  let sigs;
+  try{ sigs = await rpc("getSignaturesForAddress",[xnmAcct,{limit:20}]); }catch(e){ return null; }
+  sigs = (sigs||[]).filter(s=>!s.err && s.blockTime);
+  if(!sigs.length) return null;
+  const last = sigs[0].blockTime;
+  let lastAmt = null;
+  try{
+    const tx = await rpc("getTransaction",[sigs[0].signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]);
+    let sum=0;
+    for(const ins of (tx.transaction.message.instructions||[])){
+      const p=ins.parsed;
+      if(p && p.type==="transfer" && p.info && p.info.destination===xnmAcct){
+        sum += Number(p.info.amount)/1e9;
+      }
+    }
+    if(sum>0) lastAmt=sum;
+  }catch(e){}
+  return { last, lastAmt, count:sigs.length, next:last + RELEASE_DAYS*86400,
+           history: sigs.slice(0,5).map(s=>s.blockTime) };
 }
 
 /* ---------- formatting ---------- */
@@ -302,6 +359,23 @@ function setLive(state){ // 'idle'|'loading'|'ok'|'err'
   txt.textContent = state==="loading"?"syncing…":state==="ok"?"live":state==="err"?"error":"idle";
 }
 
+async function updateReleases(){
+  if(!xnmAcct) return;
+  const rel = await getReleases(xnmAcct);
+  if(!rel) return;
+  const d = new Date(rel.last*1000);
+  document.getElementById("lastRel").textContent = d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+  document.getElementById("lastRelSub").textContent =
+    (rel.lastAmt!=null ? "+"+fmtNum(rel.lastAmt, rel.lastAmt<100?3:0)+" XNM credited" : "last batch")
+    + " · "+rel.count+" release"+(rel.count!==1?"s":"")+" on record";
+  const nd = new Date(rel.next*1000);
+  const days = Math.round((rel.next*1000 - Date.now())/86400000);
+  document.getElementById("nextRel").textContent = nd.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · ~18:30 UTC";
+  document.getElementById("nextRelSub").textContent = days>0
+    ? "in ~"+days+" day"+(days!==1?"s":"")+" (≈30-day cadence)"
+    : "overdue by ~"+(-days)+"d — next batch may be imminent";
+}
+
 async function refresh(){
   if(!owner) return;
   setLive("loading");
@@ -316,10 +390,20 @@ async function refresh(){
     document.getElementById("zeroHint").classList.toggle("hide", (bal.XNM+bal.XBLK+bal.XUNI) > 0);
 
     if(lastPrice){
-      document.getElementById("xnmUsd").textContent = "≈ "+fmtUsd(bal.XNM*lastPrice.xnmUsd)+" at market";
-      document.getElementById("xnmPrice").textContent = fmtPrice(lastPrice.xnmUsd);
+      const vXnm = lastPrice.xnmUsd ? bal.XNM*lastPrice.xnmUsd : 0;
+      const vXblk= lastPrice.xblkUsd? bal.XBLK*lastPrice.xblkUsd: 0;
+      const vXuni= lastPrice.xuniUsd? bal.XUNI*lastPrice.xuniUsd: 0;
+      const total= vXnm+vXblk+vXuni;
+      document.getElementById("xnmUsd").textContent = "≈ "+fmtUsd(vXnm)+" at market";
+      document.getElementById("xnmPrice").textContent = lastPrice.xnmUsd?fmtPrice(lastPrice.xnmUsd):"—";
       document.getElementById("xntPrice").textContent = "XNT ≈ "+fmtUsd(lastPrice.xntUsd);
+      document.getElementById("xblkSub").textContent = lastPrice.xblkUsd ? ("≈ "+fmtUsd(vXblk)+"  ·  "+fmtPrice(lastPrice.xblkUsd)+" ea") : "rare super-block rewards";
+      document.getElementById("xuniSub").textContent = lastPrice.xuniUsd ? ("≈ "+fmtUsd(vXuni)+"  ·  "+fmtPrice(lastPrice.xuniUsd)+" ea") : "time-window blocks";
+      document.getElementById("totalUsd").textContent = fmtUsd(total);
+      document.getElementById("totalSub").textContent = "XNM "+fmtUsd(vXnm)+"  ·  X.BLK "+fmtUsd(vXblk)+"  ·  XUNI "+fmtUsd(vXuni);
     }
+    xnmAcct = bal.accts.XNM || xnmAcct;
+    if(!relLoaded && xnmAcct){ relLoaded = true; updateReleases(); }
 
     // earning rate from baseline
     const now = Date.now();
@@ -365,6 +449,7 @@ function updateNet(earnHr){
 /* ---------- connect ---------- */
 function startWatching(addr, kind, prov){
   owner = addr; ownerKind = kind; provider = prov||null;
+  relLoaded = false; xnmAcct = null;
   document.getElementById("connect").classList.add("hide");
   document.getElementById("dash").classList.remove("hide");
   document.getElementById("who").textContent = short(addr);
@@ -376,7 +461,7 @@ function startWatching(addr, kind, prov){
   timer = setInterval(refresh, REFRESH_MS);
 }
 function disconnect(){
-  owner=null; if(timer) clearInterval(timer);
+  owner=null; relLoaded=false; xnmAcct=null; if(timer) clearInterval(timer);
   try{ if(provider && provider.disconnect) provider.disconnect(); }catch(e){}
   document.getElementById("dash").classList.add("hide");
   document.getElementById("connect").classList.remove("hide");
@@ -478,7 +563,7 @@ document.getElementById("watchBtn").onclick=()=>{
   startWatching(v, "watch-only");
 };
 document.getElementById("addrInput").addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("watchBtn").click(); });
-document.getElementById("refreshBtn").onclick=refresh;
+document.getElementById("refreshBtn").onclick=()=>{ refresh(); updateReleases(); };
 document.getElementById("disconnectBtn").onclick=disconnect;
 document.getElementById("zeroPaste").onclick=(e)=>{ e.preventDefault(); disconnect(); setTimeout(()=>document.getElementById("addrInput").focus(),50); };
 document.getElementById("resetBase").onclick=()=>{ if(owner){ localStorage.removeItem(baseKey(owner)); document.getElementById("rateXnm").textContent="measuring…"; document.getElementById("rateSub").textContent="baseline reset — rate rebuilds from now"; } };
