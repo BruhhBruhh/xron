@@ -77,6 +77,14 @@ Once GitHub Actions has published `ghcr.io/bruhhbruhh/xron` (public):
    **Disk:** ~20 GB.
 2. **Search → Rent**, read the **Logs**, **Stop/Destroy** when done.
 
+> **Boot time depends on the host's bandwidth.** The image is ~5–6 GB (CUDA
+> *devel* base), so the host downloads it once before the miner starts. On a
+> low-bandwidth host (low **Inet Down**) the first boot can take several
+> minutes; a fast host (≥1 Gbps) pulls it in under a minute. It's a one-time
+> cost per instance — pick whatever bandwidth you're comfortable with, and
+> mount a volume at `/opt/xron/cache` if you want restarts to skip the kernel
+> rebuild too.
+
 ---
 
 ## RunPod

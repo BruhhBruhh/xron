@@ -43,6 +43,10 @@ On **vast.ai / RunPod**: set the image to `ghcr.io/bruhhbruhh/xron:latest`,
 launch mode **Entrypoint**, env `WALLET_ADDR=0x...`. See
 [`docker/README.md`](docker/README.md) for per-cloud steps.
 
+> First boot downloads the ~5–6 GB image, so a **low-bandwidth host boots
+> slower** (a one-time cost per instance). Pick a higher **Inet Down** if you
+> want a faster start.
+
 ### C. Build locally
 
 ```bash
