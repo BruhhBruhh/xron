@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+import time
 
 from . import display, views
 from .config import MinerConfig
@@ -139,8 +140,21 @@ def main(argv: list[str]) -> int:
             renderer.post_event(
                 display.fmt_found(tag, st.attempts, res.encoded[-24:], color=True))
     else:
+        # Piped / non-TTY (cloud logs: vast, docker, k8s). Line-based log panes
+        # can't show a line repainted in place with a carriage return, so emit a
+        # plain, greppable hashrate line that is newline-terminated, throttled to
+        # one every XRON_LOG_EVERY seconds (default 30) so it reads as a live
+        # heartbeat instead of spamming per batch. The first tick prints at once.
+        _every = max(0.0, float(os.environ.get("XRON_LOG_EVERY", "30")))
+        _last = [0.0]
+
         def tick(st: Stats) -> None:
-            sys.stdout.write("\r" + display.fmt_tick(st, color=False))
+            now = time.monotonic()
+            if now - _last[0] < _every:
+                return
+            _last[0] = now
+            sys.stdout.write(
+                f"[{display.stamp()}]{display.fmt_tick(st, color=False)}\n")
             sys.stdout.flush()
 
         def on_found(tag: str, res, st: Stats) -> None:
