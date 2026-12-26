@@ -52,8 +52,8 @@ if [ -x "$HASH_BIN" ] && [ -x "$MINE_BIN" ]; then
   log "using cached kernel in $CACHE (delete it to force a rebuild)"
 else
   log "first start: compiling the argon2-gpu kernel for this card (a few minutes)…"
-  bash "$CORE/gpu/build_rig.sh" "$GPUBUILD" 2>&1 | sed 's/^/  build_rig: /'
-  bash "$CORE/gpu/compile_glue.sh" "$GPUBUILD/argon2-gpu" "$CORE/gpu" 2>&1 | sed 's/^/  glue: /'
+  bash "$CORE/gpu/build_rig.sh" "$GPUBUILD" 2>&1 | sed -u 's/^/  build_rig: /'
+  bash "$CORE/gpu/compile_glue.sh" "$GPUBUILD/argon2-gpu" "$CORE/gpu" 2>&1 | sed -u 's/^/  glue: /'
   [ -x "$GPUBUILD/argon2-gpu/xron_hash" ] || die "GPU build failed — see the build log above."
   cp "$GPUBUILD/argon2-gpu/xron_hash" "$HASH_BIN"
   cp "$GPUBUILD/argon2-gpu/xron_mine" "$MINE_BIN"
@@ -83,7 +83,7 @@ run_one(){ # $1 = gpu index
   local i="$1" w=$((WORKER_BASE + $1))
   CUDA_VISIBLE_DEVICES="$i" python3 -m xron_core \
     --account "$ADDR" $ENGINE --batch "$BATCH" --depth "$DEPTH" \
-    --worker "$w" $SECONDS_ARG $EXEC 2>&1 | sed "s/^/[gpu $i] /"
+    --worker "$w" $SECONDS_ARG $EXEC 2>&1 | sed -u "s/^/[gpu $i] /"
 }
 
 if [ "$N" -eq 1 ]; then
