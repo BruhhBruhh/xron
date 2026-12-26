@@ -386,34 +386,43 @@ function addWalletButton(name, connectFn){
 }
 
 function discoverWallets(){
-  // Wallet Standard
-  function onRegister(ev){
-    const w = ev.detail;
-    if(!w || !w.features) return;
-    const hasSol = w.chains ? w.chains.some(c=>c.startsWith("solana:")) : true;
-    const conn = w.features["standard:connect"];
-    if(conn && hasSol){
-      addWalletButton(w.name, async()=>{
-        const res = await conn.connect();
-        const acct = (res.accounts&&res.accounts[0]) || (w.accounts&&w.accounts[0]);
-        if(!acct) throw new Error("no account");
-        return {address: acct.address, prov:w};
-      });
+  // --- Wallet Standard (correct handshake) ---
+  // App exposes { register(...wallets) }. Already-loaded wallets answer the
+  // app-ready event; wallets that load later fire register-wallet with a
+  // callback we hand our api to.
+  function register(){
+    for(const w of arguments){
+      try{
+        if(!w || !w.features) continue;
+        const hasSol = !w.chains || w.chains.some(c=>c && c.indexOf("solana:")===0);
+        const conn = w.features["standard:connect"];
+        if(!conn || !hasSol) continue;
+        addWalletButton(w.name, async()=>{
+          const res = await conn.connect();
+          const acct = (res && res.accounts && res.accounts[0]) || (w.accounts && w.accounts[0]);
+          if(!acct) throw new Error("no account");
+          return {address: acct.address, prov:w};
+        });
+      }catch(e){}
     }
+    return function(){};
   }
-  window.addEventListener("wallet-standard:register-wallet", onRegister);
-  try{ window.dispatchEvent(new Event("wallet-standard:app-ready")); }catch(e){}
+  const api = { register };
+  window.addEventListener("wallet-standard:register-wallet", function(ev){
+    try{ if(typeof ev.detail==="function") ev.detail(api); }catch(e){}
+  });
+  try{ window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", {detail:api})); }catch(e){}
 
-  // Injected fallbacks
-  setTimeout(()=>{
+  // --- Legacy injected globals (wallets without Wallet Standard) ---
+  function sweepInjected(final){
     const inj = [
-      ["Backpack", window.backpack],
       ["Phantom",  window.phantom && window.phantom.solana],
+      ["Backpack", window.backpack],
+      ["Solflare", window.solflare],
       ["X1 Wallet", window.xnt && (window.xnt.solana||window.xnt)],
-      ["Wallet", (!window.backpack && !(window.phantom&&window.phantom.solana)) ? window.solana : null],
     ];
     for(const [name,p] of inj){
-      if(p && p.connect){
+      if(p && typeof p.connect==="function"){
         addWalletButton(name, async()=>{
           const res = await p.connect();
           const pk = (res && res.publicKey) || p.publicKey;
@@ -422,13 +431,23 @@ function discoverWallets(){
         });
       }
     }
-    if(foundWallets.size===0){
+    if(foundWallets.size===0 && window.solana && typeof window.solana.connect==="function"){
+      addWalletButton(window.solana.isPhantom?"Phantom":"Wallet", async()=>{
+        const res = await window.solana.connect();
+        const pk = (res && res.publicKey) || window.solana.publicKey;
+        if(!pk) throw new Error("no account");
+        return {address: pk.toString(), prov:window.solana};
+      });
+    }
+    if(final && foundWallets.size===0){
       document.getElementById("noWallet").innerHTML =
         "No X1/Solana wallet detected in this browser. Install the "+
         "<a href='https://chromewebstore.google.com/detail/x1-wallet/kcfmcpdmlchhbikbogddmgopmjbflnae' target='_blank' style='color:var(--green)'>X1 Wallet</a> "+
         "or Backpack, or paste an address below to watch read-only.";
     }
-  }, 600);
+  }
+  setTimeout(function(){sweepInjected(false);}, 500);
+  setTimeout(function(){sweepInjected(true);}, 1600);
 }
 
 /* ---------- wire up ---------- */
