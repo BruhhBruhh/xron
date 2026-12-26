@@ -79,9 +79,12 @@ def main(argv: list[str]) -> int:
     if args.execute:
         from .submit import submit_block
 
-        def submit_fn(encoded, key, account, attempts, hps, worker=None):
+        def submit_fn(encoded, key, account, attempts, hps, worker=None,
+                      tag="normal"):
             status, body = submit_block(encoded, key, account, attempts, hps, worker)
-            print(f"\n  >> SUBMIT status={status} body={body[:160]}", flush=True)
+            coin = display.COIN.get(tag, tag.upper())
+            print(f"\n  >> {coin} SUBMIT status={status} body={body[:160]}",
+                  flush=True)
             return status, body
 
         if args.attest:

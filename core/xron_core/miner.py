@@ -86,7 +86,7 @@ def mine(
             # :55-:05 window, so reaching here with tag=="xuni" means it's in-window.
             if cfg.execute and submit_fn is not None and tag in ("normal", "super", "xuni"):
                 status = submit_fn(res.encoded, res.key, cfg.account, st.attempts,
-                                   st.hashes_per_second, cfg.worker)
+                                   st.hashes_per_second, cfg.worker, tag)
                 st.submitted += 1
                 # Second stage: after an accepted XEN11 block the node fires the
                 # send_pow Merkle attestation of the last sealed block set. Opt-in
@@ -156,7 +156,7 @@ def scan_mine(
         # XUNI already passed in_xuni_window() above; all three go to /verify.
         if cfg.execute and submit_fn is not None and name in ("normal", "super", "xuni"):
             status = submit_fn(res.encoded, res.key, cfg.account, st.attempts,
-                               st.hashes_per_second, cfg.worker)
+                               st.hashes_per_second, cfg.worker, name)
             st.submitted += 1
             if (send_pow_fn is not None and name in ("normal", "super")
                     and isinstance(status, tuple) and status[0] == 200):
