@@ -51,6 +51,7 @@ COPY core/xron_core/views.py      xron_core/views.py
 
 # GPU build sources + scripts (GPL-2.0; links argon2-gpu at build time).
 COPY core/gpu/build_rig.sh    gpu/build_rig.sh
+COPY core/gpu/fetch_argon2.sh gpu/fetch_argon2.sh
 COPY core/gpu/compile_glue.sh gpu/compile_glue.sh
 COPY core/gpu/cuda_backend.py gpu/cuda_backend.py
 COPY core/gpu/check_glue.py   gpu/check_glue.py
@@ -62,7 +63,15 @@ COPY core/gpu/COPYING         gpu/COPYING
 COPY core/LICENSE             /opt/xron/LICENSE
 
 COPY docker/entrypoint.sh /opt/xron/entrypoint.sh
-RUN chmod +x /opt/xron/entrypoint.sh gpu/build_rig.sh gpu/compile_glue.sh
+RUN chmod +x /opt/xron/entrypoint.sh gpu/build_rig.sh gpu/fetch_argon2.sh gpu/compile_glue.sh
+
+# Vendor the argon2-gpu source INTO the image at build time, so a rented rig
+# NEVER has to reach gitlab at runtime. A blocked/flaky host (gitlab TLS
+# "gnutls_handshake() failed") would otherwise brick the GPU build and loop the
+# container forever. The arch-specific kernel is still compiled per-card on
+# first start — only the network clone is removed from the runtime path.
+ENV XRON_ARGON2_VENDOR=/opt/xron/vendor/argon2-gpu
+RUN bash gpu/fetch_argon2.sh "$XRON_ARGON2_VENDOR"
 
 # Cache dir for the compiled kernel; mount a volume here to keep it across
 # container restarts (otherwise it rebuilds on each fresh container).

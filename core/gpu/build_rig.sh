@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Build + validate the argon2-gpu CUDA kernel on a GPU rig.
-# Reuses gitlab.com/omos/argon2-gpu (MIT, Argon2id). Run ON the rig:
+# Uses argon2-gpu (MIT, Argon2id): a copy baked into the image at build time
+# (XRON_ARGON2_VENDOR) if present, otherwise fetched from mirrors with retries.
+# No single host (e.g. a gitlab-blocked rig) can brick the build. Run ON the rig:
 #   bash build_rig.sh [workdir]
 set -uo pipefail
 
+HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="${1:-/root/xron-gpu}"
-SRC="https://gitlab.com/omos/argon2-gpu.git"
+VENDOR="${XRON_ARGON2_VENDOR:-/opt/xron/vendor/argon2-gpu}"
 MCOST="${XNM_MEMORY_COST:-10000}"   # live difficulty = argon2 memory_cost
 mkdir -p "$WORK" && cd "$WORK"
 
@@ -19,9 +22,19 @@ SM="sm_${CAP}"
 echo "GPU compute capability -> arch ${SM}"
 
 echo "== 2. fetch argon2-gpu (MIT) =="
-if [ ! -d argon2-gpu ]; then git clone --depth 1 "$SRC" argon2-gpu || { echo "!! clone failed"; exit 1; }; fi
+if [ ! -d argon2-gpu ]; then
+  if [ -d "$VENDOR" ]; then
+    echo "using vendored argon2-gpu baked into the image ($VENDOR) — no network needed"
+    cp -a "$VENDOR" argon2-gpu
+  else
+    echo "no vendored source; fetching argon2-gpu from mirrors (gitlab -> github)…"
+    bash "$HERE/fetch_argon2.sh" "$PWD/argon2-gpu" || { echo "!! clone failed"; exit 1; }
+  fi
+fi
 cd argon2-gpu
-git submodule update --init --recursive 2>/dev/null || git submodule update --init
+# A vendored copy already has its submodules populated; this is best-effort and
+# offline-safe (won't fail the build if there's no network).
+git submodule update --init --recursive 2>/dev/null || true
 
 echo "== 3. patch Kepler sm_30 -> ${SM} (modern nvcc dropped sm_30) =="
 # argon2-gpu hard-codes -arch sm_30 in CUDA_NVCC_FLAGS; retarget to this card.
