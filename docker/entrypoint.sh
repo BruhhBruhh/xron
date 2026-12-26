@@ -15,6 +15,8 @@
 #   BATCH         GPU batch size                               (default 384)
 #   DEPTH         GPU pipeline depth                           (default 3)
 #   WORKER_BASE   first --worker id                            (default 0)
+#   RIG_AGGREGATE 1 = multi-GPU box logs as ONE rig cohort     (default 1; 0=per-GPU)
+#   XRON_LOG_EVERY  seconds between hashrate heartbeat lines   (default 30)
 #   XRON_CACHE    where the compiled kernel is cached          (default /opt/xron/cache)
 set -uo pipefail
 
@@ -76,23 +78,48 @@ cd "$CORE"
 
 # Stop children cleanly when the container is stopped.
 pids=()
-cleanup(){ log "stopping…"; for p in "${pids[@]:-}"; do kill "$p" 2>/dev/null || true; done; }
+AGG=""
+cleanup(){ log "stopping…"; for p in "${pids[@]:-}" ${AGG:+$AGG}; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup TERM INT
 
-run_one(){ # $1 = gpu index
+run_one(){ # $1 = gpu index -> emits "[gpu i] …" lines
   local i="$1" w=$((WORKER_BASE + $1))
   CUDA_VISIBLE_DEVICES="$i" python3 -m xron_core \
     --account "$ADDR" $ENGINE --batch "$BATCH" --depth "$DEPTH" \
     --worker "$w" $SECONDS_ARG $EXEC 2>&1 | sed -u "s/^/[gpu $i] /"
 }
 
-if [ "$N" -eq 1 ]; then
+# Multi-GPU rig: roll all N per-card streams into ONE rig cohort view (summed
+# hashrate + combined block tally) via rig_log.py, so the box reads as a single
+# miner instead of N scattered [gpu i] streams. Each worker writes to a FIFO the
+# aggregator reads. Set RIG_AGGREGATE=0 to keep the raw per-GPU lines.
+USE_AGG=0
+if [ "$N" -gt 1 ] && [ "${RIG_AGGREGATE:-1}" = "1" ]; then
+  FIFO="$(mktemp -u /tmp/xron-rig.XXXXXX)"
+  if mkfifo "$FIFO" 2>/dev/null; then USE_AGG=1; else log "rig aggregate unavailable; per-GPU lines"; fi
+fi
+
+if [ "$USE_AGG" = "1" ]; then
+  log "rolling $N GPUs into one rig cohort (set RIG_AGGREGATE=0 for per-GPU lines)"
+  python3 "$CORE/gpu/rig_log.py" --gpus "$N" --every "${XRON_LOG_EVERY:-30}" < "$FIFO" &
+  AGG=$!
+  exec 3>"$FIFO"            # hold the FIFO open so one worker restarting isn't EOF
+  for i in $(seq 0 $((N-1))); do
+    run_one "$i" >"$FIFO" &
+    pids+=($!)
+  done
+  wait "${pids[@]}"
+  exec 3>&-                 # last writer closes -> aggregator drains and exits
+  wait "$AGG" 2>/dev/null || true
+  rm -f "$FIFO"
+elif [ "$N" -eq 1 ]; then
   run_one 0 &
   pids+=($!)
+  wait
 else
   for i in $(seq 0 $((N-1))); do
     run_one "$i" &
     pids+=($!)
   done
+  wait
 fi
-wait

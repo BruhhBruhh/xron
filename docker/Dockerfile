@@ -54,6 +54,7 @@ COPY core/gpu/build_rig.sh    gpu/build_rig.sh
 COPY core/gpu/compile_glue.sh gpu/compile_glue.sh
 COPY core/gpu/cuda_backend.py gpu/cuda_backend.py
 COPY core/gpu/check_glue.py   gpu/check_glue.py
+COPY core/gpu/rig_log.py      gpu/rig_log.py
 COPY core/gpu/xron_hash.cpp   gpu/xron_hash.cpp
 COPY core/gpu/xron_mine.cpp   gpu/xron_mine.cpp
 COPY core/gpu/xron_scan.h     gpu/xron_scan.h
