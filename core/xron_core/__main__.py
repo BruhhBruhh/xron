@@ -60,6 +60,11 @@ def main(argv: list[str]) -> int:
                     help="also run the second-stage send_pow Merkle attestation after each "
                          "accepted XEN11 block (with --execute; fetches the last-block set, "
                          "needs passlib)")
+    ap.add_argument("--rigid", action="store_true",
+                    default=os.environ.get("XRON_RIGID", "") == "1",
+                    help="emit signed rigID pulses (live telemetry) to "
+                         "$XRON_CACHE/pulse.jsonl; opt-in, no effect on mining. "
+                         "Read them with `python -m xron_core.pulse_read`. (XRON_RIGID=1)")
     args = ap.parse_args(argv)
 
     if args.list_views:
@@ -74,6 +79,27 @@ def main(argv: list[str]) -> int:
     cfg = MinerConfig(account=args.account, worker=args.worker,
                       objective=args.objective, execute=args.execute)
     m = args.difficulty if args.difficulty is not None else fetch_difficulty(fallback=10000)
+
+    # rigID live telemetry (thesis §4/§11): opt-in signed "pulse" feed. Before the
+    # on-chain XRN program exists these go to a local JSONL sink so the read-path
+    # can be proven; later the same signed payloads become on-chain XRN submissions.
+    emitter = None
+    if args.rigid:
+        from .pulse import PulseEmitter
+        emitter = PulseEmitter(args.account)
+        print(f"rigID: {emitter.rig_id()}", flush=True)
+        print(f"  pulse feed: {emitter.sink}", flush=True)
+        _req = emitter.binding_request()
+        if _req:
+            print("  bind once — sign this EXACTLY in your 0x wallet on a trusted machine:",
+                  flush=True)
+            print("    " + _req.replace("\n", "\n    "), flush=True)
+        else:
+            print("  to bind this rig, run on a trusted machine (set your X1 payout):",
+                  flush=True)
+            print(f"    python -m xron_core.rigid --owner {args.account} "
+                  f"--payout <your-X1-address>", flush=True)
+
     submit_fn = None
     send_pow_fn = None
     if args.execute:
@@ -137,9 +163,19 @@ def main(argv: list[str]) -> int:
 
         def tick(st: Stats) -> None:
             holder["st"] = st
+            if emitter is not None:
+                emitter.beat(hps=st.hashes_per_second, attempts=st.attempts, difficulty=int(m))
 
         def on_found(tag: str, res, st: Stats) -> None:
             holder["st"] = st
+            if emitter is not None:
+                # XRN mints from XNM proofs = every XEN11 block (normal + super),
+                # one emission each. Attach the proof for XEN11; XUNI is telemetry.
+                if tag in ("normal", "super"):
+                    emitter.block(tag, attempts=st.attempts, difficulty=int(m),
+                                  encoded=res.encoded, key=res.key, account=args.account)
+                else:
+                    emitter.block(tag, attempts=st.attempts, difficulty=int(m))
             renderer.post_event(
                 display.fmt_found(tag, st.attempts, res.encoded[-24:], color=True))
     else:
@@ -152,6 +188,8 @@ def main(argv: list[str]) -> int:
         _last = [0.0]
 
         def tick(st: Stats) -> None:
+            if emitter is not None:
+                emitter.beat(hps=st.hashes_per_second, attempts=st.attempts, difficulty=int(m))
             now = time.monotonic()
             if now - _last[0] < _every:
                 return
@@ -161,6 +199,14 @@ def main(argv: list[str]) -> int:
             sys.stdout.flush()
 
         def on_found(tag: str, res, st: Stats) -> None:
+            if emitter is not None:
+                # XRN mints from XNM proofs = every XEN11 block (normal + super),
+                # one emission each. Attach the proof for XEN11; XUNI is telemetry.
+                if tag in ("normal", "super"):
+                    emitter.block(tag, attempts=st.attempts, difficulty=int(m),
+                                  encoded=res.encoded, key=res.key, account=args.account)
+                else:
+                    emitter.block(tag, attempts=st.attempts, difficulty=int(m))
             sys.stdout.write(
                 display.fmt_found(tag, st.attempts, res.encoded[-24:], color=False) + "\n")
             sys.stdout.flush()

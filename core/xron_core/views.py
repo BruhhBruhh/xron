@@ -48,6 +48,7 @@ def _coins(st, color: bool) -> str:
 def _footer(st, color: bool) -> str:
     return ("  " + _c(f"⚡ {st.hashes_per_second:,.0f} H/s", B + G, color)
             + "   " + _coins(st, color)
+            + "   " + _c(f"⬦ {display.xnm_mined(st):,.0f} XNM", B + G, color)
             + "   " + _c("⏱ " + _hms(st.elapsed), DIM, color)
             + "  " + _c(f"{st.attempts:,} attempts", DIM, color))
 
@@ -77,7 +78,8 @@ class StandardView(View):
                 + _c(f"{st.hashes_per_second:,.0f} H/s", B + G, color) + "    "
                 + _c(f"XNM {st.normal}", (B + BG) if st.normal else (G if lit else DIM), color)
                 + _c("   XUNI " + str(st.xuni), (B + BG) if st.xuni else DIM, color)
-                + _c("   SUPERS " + str(st.superblocks), (B + BG) if st.superblocks else DIM, color)]
+                + _c("   SUPERS " + str(st.superblocks), (B + BG) if st.superblocks else DIM, color)
+                + _c(f"   ⬦ {display.xnm_mined(st):,.0f} XNM", B + G, color)]
 
 
 class WaterfallView(View):

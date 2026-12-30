@@ -45,6 +45,19 @@ class _StatsLike(Protocol):  # just what we read off miner.Stats
     def hashes_per_second(self) -> float: ...
 
 
+# ── XNM production (block counts -> coins) ─────────────────────────────────────
+# XNM follows a YEARLY halving ladder (10 -> 5 -> 2.5 -> 1.25 ...); only XNM
+# halves — XUNI and X.BLK (super) awards are fixed. We are in year 4 -> 1.25.
+# A superblock is a promoted XEN11 block, so it earns the XNM reward too; thus
+# XNM produced = (normal + superblocks) XEN11 blocks x the block reward.
+XNM_PER_BLOCK = 1.25
+
+
+def xnm_mined(st: _StatsLike) -> float:
+    """XNM coins produced so far from the XEN11 (normal+super) block count."""
+    return (st.normal + st.superblocks) * XNM_PER_BLOCK
+
+
 def _c(s: str, col: str, color: bool = True) -> str:
     return f"{col}{s}{R}" if color else s
 
@@ -107,7 +120,8 @@ def fmt_tick(st: _StatsLike, *, color: bool = True, spin: int = 0) -> str:
     hps = st.hashes_per_second
     if not color:
         return (f"  {st.attempts} attempts  {hps:,.1f} H/s  "
-                f"XNM={st.normal} XUNI={st.xuni} SUPERS={st.superblocks}")
+                f"XNM={st.normal} XUNI={st.xuni} SUPERS={st.superblocks}"
+                f"  = {xnm_mined(st):,.2f} XNM")
 
     sp = SPINNER[spin % len(SPINNER)]
 
@@ -120,19 +134,22 @@ def fmt_tick(st: _StatsLike, *, color: bool = True, spin: int = 0) -> str:
             + coin("XNM", st.normal) + _c(" · ", DIM)
             + coin("XUNI", st.xuni) + _c(" · ", DIM)
             + coin("SUPERS", st.superblocks) + "   "
+            + _c(f"⬦ {xnm_mined(st):,.0f} XNM", B + G) + "   "
             + _c(f"{st.attempts:,} attempts", DIM))
 
 
 def fmt_done(st: _StatsLike, *, color: bool = True) -> str:
     """Closing summary line."""
+    mined = xnm_mined(st)
     body = (f"done: {st.attempts:,} attempts in {st.elapsed:.1f}s "
             f"= {st.hashes_per_second:,.1f} H/s | "
             f"XNM={st.normal} XUNI={st.xuni} SUPERS={st.superblocks} "
-            f"submitted={st.submitted}")
+            f"= {mined:,.2f} XNM  submitted={st.submitted}")
     if not color:
         return body
     return _c("done: ", B) + _c(
         f"{st.attempts:,} attempts in {st.elapsed:.1f}s "
         f"= {st.hashes_per_second:,.1f} H/s", G) + _c(" | ", DIM) \
-        + _c(f"XNM={st.normal} XUNI={st.xuni} SUPERS={st.superblocks} "
-             f"submitted={st.submitted}", B + BG)
+        + _c(f"XNM={st.normal} XUNI={st.xuni} SUPERS={st.superblocks}", B + BG) \
+        + _c(f" = {mined:,.2f} XNM", B + G) \
+        + _c(f"  submitted={st.submitted}", DIM)

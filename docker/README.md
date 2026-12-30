@@ -46,9 +46,55 @@ are on** (a few minutes), caches it, then mines. Mount a volume at
 | `MODE` | `gpu` | `gpu` (xron_hash) or `scan` (C-side keygen, usually faster). |
 | `BATCH` | `384` | GPU batch size. Raise on big-VRAM cards. |
 | `DEPTH` | `3` | GPU pipeline depth. |
+| `XRON_RIGID` | `0` | `1` = **SOLPOW rigid mode** (emit signed rigID pulses for XRN on X1). |
+| `XRON_PAYOUT` | — | **(required if rigid)** your X1/SVM address SOLPOW is minted to. |
+| `ATTESTER_URL` | — | rigid push: POST each block pulse here (your attester's URL). |
+| `PULSE_PORT` | — | rigid pull: serve the pulse feed read-only on this port (map it on vast). |
+| `BIND_NONCE` | *(persisted)* | pin the binding nonce; defaults to a value saved in the cache. |
 
 Multi-GPU is automatic: one miner is pinned per visible GPU, each streamed to the
 container log as `[gpu N] …`.
+
+---
+
+## SOLPOW (XRN) rigid mode — mine a PoW token on X1
+
+The same argon2 work that finds XNM blocks can also mint **SOLPOW** on X1. Set
+`XRON_RIGID=1` and give an `XRON_PAYOUT` (your X1/SVM address). The rig then:
+
+1. **makes its own ed25519 key** — the **rigID** (persisted at
+   `/opt/xron/cache/rigid/rig.key`, `0600`). The private half never leaves the
+   box; `WALLET_ADDR` and `XRON_PAYOUT` are **public** addresses only.
+2. **prints a one-time binding message** in the log. You sign it **exactly**, with
+   the `WALLET_ADDR` wallet, on a **trusted machine** (never on the rig), then
+   register `rigID → 0x → payout` on X1. Mine first, sign to claim — the found
+   proof is buffered and settles to your payout retroactively.
+3. **emits a signed "pulse"** for every XEN11 block it finds. An **attester** on a
+   box you trust (holds the attester key, pays the XNT) relays each pulse into
+   `submit_work`, which re-verifies the argon2 work on-chain and mints SOLPOW.
+
+The rig never signs a transaction, never holds XNT, and nothing it exposes can
+move funds. Two ways to get pulses to the attester:
+
+```bash
+# push: rig POSTs each block pulse out to your attester
+docker run --gpus all \
+  -e WALLET_ADDR=0xYourAddress \
+  -e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \
+  -e ATTESTER_URL=https://your-attester.example/pulse \
+  -v xron-cache:/opt/xron/cache ghcr.io/bruhhbruhh/xron:latest
+
+# pull: rig serves the feed read-only; your attester polls the vast-mapped port
+docker run --gpus all -p 8737:8737 \
+  -e WALLET_ADDR=0xYourAddress \
+  -e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \
+  -e PULSE_PORT=8737 \
+  -v xron-cache:/opt/xron/cache ghcr.io/bruhhbruhh/xron:latest
+```
+
+Only the pulse feed is exposed — never the rig key or the rest of the cache. XNM
+`/verify` submission is **off by default** in rigid mode (`DRY_RUN=1`); set
+`DRY_RUN=0` to also submit XNM from the same work.
 
 ---
 

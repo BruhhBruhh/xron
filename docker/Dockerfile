@@ -48,6 +48,8 @@ COPY core/xron_core/difficulty.py xron_core/difficulty.py
 COPY core/xron_core/submit.py     xron_core/submit.py
 COPY core/xron_core/display.py    xron_core/display.py
 COPY core/xron_core/views.py      xron_core/views.py
+COPY core/xron_core/rigid.py      xron_core/rigid.py
+COPY core/xron_core/pulse.py      xron_core/pulse.py
 
 # GPU build sources + scripts (GPL-2.0; links argon2-gpu at build time).
 COPY core/gpu/build_rig.sh    gpu/build_rig.sh

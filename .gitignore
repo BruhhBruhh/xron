@@ -6,6 +6,13 @@
 secrets/
 ssh_*.json
 
+# Private: thesis, on-chain program, tokenomics, sims — NEVER push to the public repo.
+XRN-THESIS.md
+onchain/
+tokenomics/
+*_sim.py
+memory/
+
 # Build / runtime output
 build/
 *.log

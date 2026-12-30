@@ -5,11 +5,14 @@
 #
 #   1. validate WALLET_ADDR (your 0x mining address)
 #   2. build the argon2-gpu CUDA kernel for THIS card on first start, then cache
-#   3. launch one miner per visible GPU, streaming to stdout (docker/vast logs)
+#   3. (SOLPOW rigid mode) materialize a persistent rigID + print the one-time
+#      binding message the owner signs to claim the rig's XRN/SOLPOW
+#   4. launch one miner per visible GPU, streaming to stdout (docker/vast logs)
+#   5. (SOLPOW rigid mode) ship signed block pulses out to the attester
 #
 # Env knobs (all optional except WALLET_ADDR):
 #   WALLET_ADDR   0x… EVM address that gets credited          (REQUIRED)
-#   DRY_RUN       1 = hash but DO NOT submit blocks            (default 0 = live)
+#   DRY_RUN       1 = hash but DO NOT submit XNM blocks        (default 0; 1 in rigid)
 #   MINE_SECONDS  run time; 0 = run until the container stops  (default 0)
 #   MODE          scan (C-side keygen, fastest) | gpu          (default gpu)
 #   BATCH         GPU batch size                               (default 384)
@@ -17,18 +20,36 @@
 #   WORKER_BASE   first --worker id                            (default 0)
 #   RIG_AGGREGATE 1 = multi-GPU box logs as ONE rig cohort     (default 1; 0=per-GPU)
 #   XRON_LOG_EVERY  seconds between hashrate heartbeat lines   (default 30)
-#   XRON_CACHE    where the compiled kernel is cached          (default /opt/xron/cache)
+#   XRON_CACHE    where the compiled kernel + rigID are cached (default /opt/xron/cache)
+#
+#   --- SOLPOW rigid mode (XRN on X1) -----------------------------------------
+#   XRON_RIGID    1 = emit signed rigID pulses for SOLPOW      (default 0 = plain XNM)
+#   XRON_PAYOUT   your X1/SVM address SOLPOW is minted to      (REQUIRED if rigid)
+#   ATTESTER_URL  POST each block pulse here (push model)      (optional)
+#   PULSE_PORT    serve the pulse feed read-only on this port  (optional; pull model)
+#   BIND_NONCE    pin the binding nonce (default: persisted)   (optional)
+#
+# In rigid mode the rig makes its own ed25519 key (the rigID); the private half
+# never leaves the box, and WALLET_ADDR / XRON_PAYOUT are PUBLIC addresses only.
+# Nothing here can move funds — the owner authorizes payout by signing the
+# printed binding message with their 0x wallet on a TRUSTED machine (not here).
 set -uo pipefail
 
 CORE="${XRON_CORE:-/opt/xron/core}"
 CACHE="${XRON_CACHE:-/opt/xron/cache}"
 GPUBUILD="$CACHE/xron-gpu"
-DRY_RUN="${DRY_RUN:-0}"
 MINE_SECONDS="${MINE_SECONDS:-0}"
 MODE="${MODE:-gpu}"
 BATCH="${BATCH:-384}"
 DEPTH="${DEPTH:-3}"
 WORKER_BASE="${WORKER_BASE:-0}"
+RIGID="${XRON_RIGID:-0}"
+PAYOUT="${XRON_PAYOUT:-}"
+# XNM /verify submission: live by default, but OFF by default in SOLPOW rigid
+# mode (SOLPOW settles from the pulse feed via the attester, not /verify).
+DRY_RUN="${DRY_RUN:-$([ "$RIGID" = "1" ] && echo 1 || echo 0)}"
+FEED="$CACHE/pulse.jsonl"
+export FEED
 
 log(){ echo "[$(date -u +%H:%M:%S)] xron: $*"; }
 die(){ echo "ERROR: $*" >&2; exit 1; }
@@ -62,9 +83,32 @@ else
   log "kernel built and cached: $HASH_BIN"
 fi
 
-# --- 3. launch one miner per GPU, streamed to stdout -------------------------
-EXEC="--execute"; MODELABEL="LIVE (submitting to /verify)"
-if [ "$DRY_RUN" = "1" ]; then EXEC=""; MODELABEL="DRY-RUN (no submit)"; fi
+# --- 3. SOLPOW rigid identity + one-time binding message ---------------------
+# All workers share $XRON_CACHE, so they share ONE persistent rigID (rigid/rig.key)
+# and write to ONE pulse feed — the whole box reads as a single rig.
+RIGID_ARGS=""
+if [ "$RIGID" = "1" ]; then
+  [ -n "$PAYOUT" ] || die "rigid mode (XRON_RIGID=1) needs XRON_PAYOUT=<your X1/SVM payout address>."
+  mkdir -p "$CACHE/rigid"
+  NONCE_FILE="$CACHE/rigid/bind.nonce"
+  if [ -n "${BIND_NONCE:-}" ]; then NONCE="$BIND_NONCE"; echo "$NONCE" > "$NONCE_FILE"
+  elif [ -s "$NONCE_FILE" ]; then NONCE="$(cat "$NONCE_FILE")"
+  else NONCE="$(date -u +%s)"; echo "$NONCE" > "$NONCE_FILE"; fi
+  log "SOLPOW rigid mode ON — owner $ADDR  payout $PAYOUT"
+  echo "══════════════════════════════════════════════════════════════════════"
+  echo "  CLAIM THIS RIG — sign the message below EXACTLY with the $ADDR"
+  echo "  wallet on a TRUSTED machine (never here), then register it on X1:"
+  echo "  ----------------------------------------------------------------------"
+  ( cd "$CORE" && python3 -m xron_core.rigid --owner "$ADDR" --payout "$PAYOUT" --nonce "$NONCE" ) 2>&1 | sed 's/^/  /'
+  echo "══════════════════════════════════════════════════════════════════════"
+  RIGID_ARGS="--rigid"
+  export XRON_RIGID=1 XRON_PAYOUT="$PAYOUT"
+fi
+
+# --- 4. launch one miner per GPU, streamed to stdout -------------------------
+EXEC="--execute"; MODELABEL="LIVE (submitting XNM to /verify)"
+if [ "$DRY_RUN" = "1" ]; then EXEC=""; MODELABEL="no XNM submit"; fi
+[ "$RIGID" = "1" ] && MODELABEL="SOLPOW rigid${EXEC:+ + XNM submit}"
 SECONDS_ARG="--seconds $MINE_SECONDS"   # 0 = run until stopped
 
 case "$MODE" in
@@ -78,15 +122,57 @@ cd "$CORE"
 
 # Stop children cleanly when the container is stopped.
 pids=()
-AGG=""
-cleanup(){ log "stopping…"; for p in "${pids[@]:-}" ${AGG:+$AGG}; do kill "$p" 2>/dev/null || true; done; }
+AGG=""; SHIP=""; SERVE=""
+cleanup(){ log "stopping…"; for p in "${pids[@]:-}" ${AGG:+$AGG} ${SHIP:+$SHIP} ${SERVE:+$SERVE}; do kill "$p" 2>/dev/null || true; done; }
 trap cleanup TERM INT
+
+# --- 5. ship signed block pulses out to the attester (rigid only) ------------
+# Push model: POST each block pulse to ATTESTER_URL. Pull model: serve the feed
+# read-only on PULSE_PORT (map it on vast) so a trusted attester can poll it.
+# Only the pulse feed is exposed — never the rig key or the rest of the cache.
+if [ "$RIGID" = "1" ]; then
+  touch "$FEED"
+  if [ -n "${ATTESTER_URL:-}" ]; then
+    log "shipping block pulses -> $ATTESTER_URL (push)"
+    ( tail -n +1 -F "$FEED" 2>/dev/null | while IFS= read -r line; do
+        case "$line" in
+          *'"kind": "block"'*|*'"kind":"block"'*)
+            curl -fsS -X POST -H 'Content-Type: application/json' \
+                 --data-binary "$line" "$ATTESTER_URL" >/dev/null 2>&1 \
+              && log "shipped a block pulse to the attester" ;;
+        esac
+      done ) &
+    SHIP=$!
+  fi
+  if [ -n "${PULSE_PORT:-}" ]; then
+    log "serving pulse feed read-only on :$PULSE_PORT (pull) — map this port on vast"
+    python3 -c '
+import http.server, os
+F = os.environ["FEED"]
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        try:
+            d = open(F, "rb").read()
+        except OSError:
+            d = b""
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Content-Length", str(len(d)))
+        self.end_headers()
+        self.wfile.write(d)
+    def log_message(self, *a):
+        pass
+http.server.HTTPServer(("0.0.0.0", int(os.environ["PULSE_PORT"])), H).serve_forever()
+' &
+    SERVE=$!
+  fi
+fi
 
 run_one(){ # $1 = gpu index -> emits "[gpu i] …" lines
   local i="$1" w=$((WORKER_BASE + $1))
   CUDA_VISIBLE_DEVICES="$i" python3 -m xron_core \
     --account "$ADDR" $ENGINE --batch "$BATCH" --depth "$DEPTH" \
-    --worker "$w" $SECONDS_ARG $EXEC 2>&1 | sed -u "s/^/[gpu $i] /"
+    --worker "$w" $SECONDS_ARG $EXEC $RIGID_ARGS 2>&1 | sed -u "s/^/[gpu $i] /"
 }
 
 # Multi-GPU rig: roll all N per-card streams into ONE rig cohort view (summed
