@@ -54,6 +54,7 @@
   nav .links{display:flex;gap:26px;align-items:center}
   nav .links a{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--grey)}
   nav .links a:hover{color:var(--green-ink)}
+  nav .links a.lead-link{color:var(--green-ink)}
   nav .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:middle}
   nav .dot.on{background:var(--green)}
   @media(max-width:880px){
@@ -89,6 +90,12 @@
   .row .v{font-family:var(--mono);font-size:30px;letter-spacing:-.02em}
   .row .v small{font-size:13px;color:var(--grey);margin-left:5px}
   .spark{width:100%;height:60px;display:block;margin-top:40px}
+
+  /* dashboard emphasis: the account panel sits highest and reads as the primary view */
+  .dash{background:var(--mint-bg);border:1px solid var(--mint-border);border-radius:16px;
+    padding:38px 34px;margin-top:8px}
+  @media(max-width:560px){.dash{padding:28px 20px}}
+  .dash .sub{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--green-ink);margin:0 0 16px}
 
   /* claim */
   .lead{font-size:16px;color:var(--ink);max-width:560px;margin:0 0 36px;line-height:1.6}
@@ -183,15 +190,13 @@
 <nav>
   <div class="mark">solpow</div>
   <div class="links">
+    <a href="#mine" class="lead-link">My Mints</a>
+    <a href="#global"><span class="dot" id="dot"></span>Global</a>
     <a href="#how">How</a>
-    <a href="#emission"><span class="dot" id="dot"></span>Emission</a>
-    <a href="#live">Live</a>
-    <a href="#stats">Stats</a>
+    <a href="#emission">Emission</a>
     <a href="#claim">Claim</a>
     <a href="#docs">Docs</a>
     <a href="#faq">FAQ</a>
-    <a href="https://github.com/BruhhBruhh/xron" target="_blank" rel="noopener">GitHub</a>
-    <button id="themeToggle" class="themebtn" type="button" aria-label="Toggle dark mode" title="Toggle theme">☾</button>
   </div>
 </nav>
 
@@ -200,6 +205,54 @@
     <h1>solpow</h1>
     <p>Proof-of-work on <span class="g">X1</span>, minted from genuine XENBLOCKS argon2 work. Mine once; the proof mints the token. Non-custodial.</p>
   </div>
+
+  <section id="mine">
+    <p class="label"><span class="pdot" id="mineDot"></span>My mints</p>
+    <p class="lead">Connect or paste the X1 wallet you mine to — your live hashpower right now and every SPOW it has settled, read straight from X1 and your rigs. No account, nothing stored.</p>
+    <div class="dash">
+      <div class="wallets" style="margin-bottom:22px">
+        <button class="btn" id="mineConnect">Connect X1 wallet</button>
+        <span class="tag" id="mineChip" style="display:none"></span>
+      </div>
+      <div class="field" style="margin-bottom:16px"><label>Your X1 payout wallet</label><input id="mineAddr" placeholder="paste your X1 address, or connect above" /></div>
+      <button class="btn ghost" id="mineBtn">Look up</button>
+      <div class="err" id="mineErr"></div>
+      <div id="mineOut" style="display:none">
+        <p class="sub" style="margin:40px 0 4px">Live — right now</p>
+        <div class="rows">
+          <div class="row"><span class="k">Your hashrate</span><span class="v" id="mHps">—<small>H/s</small></span></div>
+          <div class="row"><span class="k">Your active rigs</span><span class="v" id="mRigs">—</span></div>
+          <div class="row"><span class="k">XEN11 found</span><span class="v" id="mXen">—<small>mint SPOW</small></span></div>
+          <div class="row"><span class="k">XUNI found</span><span class="v" id="mXuni">—<small>excluded</small></span></div>
+        </div>
+        <p class="muted mono" id="mLiveAge" style="font-size:11.5px;margin-top:16px"></p>
+        <p class="sub" style="margin:46px 0 4px">Settled — on-chain</p>
+        <div class="rows">
+          <div class="row"><span class="k">Your SOLPOW</span><span class="v" id="mBal">—</span></div>
+          <div class="row"><span class="k">Share of minted</span><span class="v" id="mShare">—</span></div>
+          <div class="row"><span class="k">Token account</span><span class="v mono" id="mAta" style="font-size:13px">—</span></div>
+        </div>
+        <p class="sub" style="margin:40px 0 4px">Your recent mints</p>
+        <ul class="finds" id="mFinds"><li class="muted">—</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="global">
+    <p class="label"><span class="pdot" id="liveDot"></span>Global · SOLPOW fleet</p>
+    <p class="lead">Every rig pointed at SOLPOW, right now — aggregated fleet totals, read live. No per-miner feed, no addresses, nothing that could move funds.</p>
+    <div class="rows">
+      <div class="row"><span class="k">Hashrate</span><span class="v" id="liveHps">—<small>H/s</small></span></div>
+      <div class="row"><span class="k">Active rigs</span><span class="v" id="liveRigs">—</span></div>
+      <div class="row"><span class="k">Miners</span><span class="v" id="liveOwners">—</span></div>
+      <div class="row"><span class="k">XEN11 found</span><span class="v" id="liveXen">—<small>mint SPOW</small></span></div>
+      <div class="row"><span class="k">XUNI found</span><span class="v" id="liveXuni">—<small>excluded</small></span></div>
+      <div class="row"><span class="k">Hashes tried</span><span class="v" id="liveAtt">—</span></div>
+    </div>
+    <p class="muted mono" id="liveAge" style="font-size:11.5px;margin-top:24px">connecting…</p>
+    <p class="label" style="margin:56px 0 16px">XENBLOCKS network</p>
+    <p class="muted" style="font-size:13.5px;line-height:1.6;max-width:560px">Network-wide XENBLOCKS / XNM context — total supply, difficulty, and network hashrate the SOLPOW work rides on — lands here next. <span style="color:var(--green-ink)">Coming soon.</span></p>
+  </section>
 
   <section id="how">
     <p class="label">Start mining</p>
@@ -222,15 +275,15 @@
         <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
         <p class="note">One trusted machine does everything — mine and settle on the same box.</p>
         <p class="opt">Cloud — rented GPU (Vast, etc.)</p>
-        <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;-e PULSE_PORT=8787 \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
-        <p class="note">On Vast, set these as the template's Docker env and expose port 8787. Your own trusted machine pulls the feed and runs the attester — the private key never touches the rented box.</p></li>
+        <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;-e PULSE_PORT=8737 \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
+        <p class="note">On Vast, set these as the template's Docker env and expose port 8737. Your own trusted machine pulls the feed and runs the attester — the private key never touches the rented box.</p></li>
       <li><span class="t">Add as many rigs as you want.</span><p>Point every rig at the <span class="mono">same EVM address</span>. Each prints its own <span class="mono">rigID</span> for the pulse feed, but there's no per-rig signup — one binding covers them all.</p></li>
       <li><span class="t">Sign once to claim.</span><p>In <a href="#claim" style="color:var(--green-ink)">Claim</a> below, connect the EVM wallet that salts your proofs and an X1 wallet for payout, then sign the binding. From then on, <span class="g">every XEN11 block any of your rigs find</span> mints SOLPOW to your payout.</p></li>
     </ol>
   </section>
 
   <section id="emission">
-    <p class="label">Emission</p>
+    <p class="label"><span class="dot" id="dot2"></span>Emission</p>
     <div class="rows">
       <div class="row"><span class="k">Minted</span><span class="v" id="minted">—</span></div>
       <div class="row"><span class="k">Max supply</span><span class="v">4.02M<small>SOLPOW</small></span></div>
@@ -241,36 +294,6 @@
     <svg class="spark" id="spark" viewBox="0 0 1000 60" preserveAspectRatio="none"></svg>
     <p class="label" style="margin:56px 0 24px">Recent mints</p>
     <ul class="finds" id="findsList"><li class="muted">watching the chain…</li></ul>
-  </section>
-
-  <section id="live">
-    <p class="label"><span class="pdot" id="liveDot"></span>Live mining</p>
-    <p class="lead">Real argon2 work happening right now across every rig pointed at SOLPOW — aggregated fleet totals, read live. No per-miner feed, no addresses, nothing that could move funds.</p>
-    <div class="rows">
-      <div class="row"><span class="k">Hashrate</span><span class="v" id="liveHps">—<small>H/s</small></span></div>
-      <div class="row"><span class="k">Active rigs</span><span class="v" id="liveRigs">—</span></div>
-      <div class="row"><span class="k">XEN11 found</span><span class="v" id="liveXen">—<small>mint SPOW</small></span></div>
-      <div class="row"><span class="k">XUNI found</span><span class="v" id="liveXuni">—<small>excluded</small></span></div>
-      <div class="row"><span class="k">Hashes tried</span><span class="v" id="liveAtt">—</span></div>
-    </div>
-    <p class="muted mono" id="liveAge" style="font-size:11.5px;margin-top:24px">connecting…</p>
-  </section>
-
-  <section id="stats">
-    <p class="label">Your stats</p>
-    <p class="lead">Paste the X1 wallet you mine to — your SOLPOW balance and recent settles, read live from X1. No account, nothing stored; it's all on-chain.</p>
-    <div class="field"><label>Your X1 payout wallet</label><input id="statAddr" placeholder="your X1 address — or connect it in Claim to autofill" /></div>
-    <button class="btn" id="statBtn">Look up</button>
-    <div class="err" id="statErr"></div>
-    <div id="statOut" style="display:none">
-      <div class="rows" style="margin-top:32px">
-        <div class="row"><span class="k">Your SOLPOW</span><span class="v" id="statBal">—</span></div>
-        <div class="row"><span class="k">Share of minted</span><span class="v" id="statShare">—</span></div>
-        <div class="row"><span class="k">Token account</span><span class="v mono" id="statAta" style="font-size:13px">—</span></div>
-      </div>
-      <p class="label" style="margin:48px 0 20px">Your recent settles</p>
-      <ul class="finds" id="statFinds"><li class="muted">—</li></ul>
-    </div>
   </section>
 
   <section id="claim">
@@ -327,7 +350,8 @@ const CONFIG_PDA="24QM9Y8y2zraSHBMibb6gdzD5XdmfDcNjwhAGEHSR7mp";
 const MINT="HJtBwfHtPdce9Hp4DZwSkrZ13cmSWUTnXShv8QXvpzKW";
 const DEC=1e9, CAP=4_020_000, FRONT_TOTAL=3_483_660, TAIL=420, P1=183, HORIZON=1460, SEC_DAY=86400;
 const BIND_TAG="XRON owner binding v1";
-let MINTED_TOTAL=0;
+const STATS_API="https://api.github.com/repos/BruhhBruhh/xron/contents/stats.json?ref=stats";
+let MINTED_TOTAL=0, LAST_STATS=null;
 
 const lam=Math.log(3)/P1; let _s=0; const _wf=[];
 for(let d=0;d<P1;d++){const v=Math.exp(-lam*d);_wf.push(v);_s+=v;}
@@ -341,6 +365,7 @@ function cumEnv(days){
 }
 const dailyRate=days=>{const w=Math.floor(days);return w<P1?FRONT[w]:(w<HORIZON?TAIL:0);};
 const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(1)+"k":n.toFixed(0);
+const ago=s=>{s=Math.max(0,s|0);return s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":Math.floor(s/3600)+"h ago";};
 
 function b64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 async function rpc(m,p){const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},
@@ -357,7 +382,7 @@ async function loadEmission(){
     pctCeil.innerHTML=(ceil>0?minted/ceil*100:0).toFixed(1)+'<small>%</small>';
     dayNo.innerHTML=Math.floor(days)+'<small>/ 1460</small>';
     rate.innerHTML=fmt(dailyRate(days))+'<small>/day</small>';
-    drawSpark(days); document.getElementById("dot").classList.add("on");
+    drawSpark(days); document.getElementById("dot").classList.add("on"); document.getElementById("dot2").classList.add("on");
   }catch(e){}
 }
 function drawSpark(nowDays){
@@ -371,6 +396,99 @@ function drawSpark(nowDays){
 }
 const minted_el=document.getElementById("minted"),pctCeil=document.getElementById("pctCeil"),
   dayNo=document.getElementById("dayNo"),rate=document.getElementById("rate"),spark=document.getElementById("spark");
+
+// ---- Global fleet (public aggregates, pushed to the `stats` branch, read via GitHub API)
+const liveHps=document.getElementById("liveHps"),liveRigs=document.getElementById("liveRigs"),
+  liveOwners=document.getElementById("liveOwners"),liveXen=document.getElementById("liveXen"),
+  liveXuni=document.getElementById("liveXuni"),liveAtt=document.getElementById("liveAtt"),
+  liveAge=document.getElementById("liveAge"),liveDot=document.getElementById("liveDot");
+async function loadLive(){
+  try{
+    const r=await fetch(STATS_API,{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-store"});
+    if(!r.ok)throw 0; const s=await r.json(); LAST_STATS=s;
+    const age=Date.now()/1000-(s.updated||0), fresh=age<300&&(s.rigs||0)>0;
+    liveHps.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
+    liveRigs.textContent=s.rigs||0;
+    liveOwners.textContent=s.owners||0;
+    liveXen.innerHTML=(s.xen11||0)+'<small>mint SPOW</small>';
+    liveXuni.innerHTML=(s.xuni||0)+'<small>excluded</small>';
+    liveAtt.textContent=(s.attempts||0).toLocaleString();
+    liveAge.textContent=fresh?("updated "+ago(age)):((s.rigs||s.hps)?("last seen "+ago(age)):"no rigs mining right now");
+    liveDot.classList.toggle("on",fresh);
+    if(mineOut&&mineOut.style.display!=="none")paintMineLive();
+  }catch(e){ liveAge.textContent="live stats unavailable"; liveDot.classList.remove("on"); }
+}
+
+async function loadFinds(){
+  try{
+    const s=await rpc("getSignaturesForAddress",[CONFIG_PDA,{limit:6}]);
+    if(!s||!s.length){findsList.innerHTML='<li class="muted">no mints yet — be the genesis</li>';return;}
+    findsList.innerHTML=s.map(x=>`<li><span>${x.signature.slice(0,12)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleTimeString():"—"}</span></li>`).join("");
+  }catch(e){}
+}
+
+// ---- My Mints: one wallet -> your live mining (fleet stats byOwner) + your settled SPOW (on-chain)
+const mineAddr=document.getElementById("mineAddr"),mineBtn=document.getElementById("mineBtn"),
+  mineErr=document.getElementById("mineErr"),mineOut=document.getElementById("mineOut"),
+  mineConnect=document.getElementById("mineConnect"),mineChip=document.getElementById("mineChip"),
+  mineDot=document.getElementById("mineDot"),mHps=document.getElementById("mHps"),mRigs=document.getElementById("mRigs"),
+  mXen=document.getElementById("mXen"),mXuni=document.getElementById("mXuni"),mLiveAge=document.getElementById("mLiveAge"),
+  mBal=document.getElementById("mBal"),mShare=document.getElementById("mShare"),mAta=document.getElementById("mAta"),
+  mFinds=document.getElementById("mFinds");
+function findMine(addr){
+  const bo=(LAST_STATS&&LAST_STATS.byOwner)||{}; const a=(addr||"").trim();
+  if(bo[a.toLowerCase()])return bo[a.toLowerCase()];              // entered their 0x salt
+  for(const k in bo){ if(bo[k].payout===a) return bo[k]; }        // entered their X1 payout
+  return null;
+}
+function paintMineLive(){
+  const e=findMine(mineAddr.value);
+  if(e){
+    const age=LAST_STATS?Date.now()/1000-(LAST_STATS.updated||0):999, fresh=age<300&&(e.rigs||0)>0;
+    mHps.innerHTML=(e.hps||0).toLocaleString()+'<small>H/s</small>';
+    mRigs.textContent=e.rigs||0;
+    mXen.innerHTML=(e.xen11||0)+'<small>mint SPOW</small>';
+    mXuni.innerHTML=(e.xuni||0)+'<small>excluded</small>';
+    mLiveAge.textContent=fresh?("live · updated "+ago(age)):((e.rigs||e.hps)?("last seen "+ago(age)):"no rigs mining under this wallet right now");
+    mineDot.classList.toggle("on",fresh);
+  }else{
+    mHps.innerHTML='0<small>H/s</small>'; mRigs.textContent='0';
+    mXen.innerHTML='0<small>mint SPOW</small>'; mXuni.innerHTML='0<small>excluded</small>';
+    mLiveAge.textContent="no live rigs found under this wallet — is it mining in rigID mode?"; mineDot.classList.remove("on");
+  }
+}
+async function lookupMine(a){
+  const addr=(a||"").trim(); mineErr.textContent="";
+  if(!addr){mineErr.textContent="Enter or connect your X1 wallet.";return;}
+  if(addr.length<32||addr.length>44){mineErr.textContent="That doesn't look like an X1 address.";return;}
+  mineBtn.disabled=true; const lbl=mineBtn.textContent; mineBtn.textContent="Reading chain…";
+  try{
+    const res=await rpc("getTokenAccountsByOwner",[addr,{mint:MINT},{encoding:"jsonParsed"}]);
+    const accs=(res&&res.value)||[]; let bal=0, ata=null;
+    if(accs.length){const info=accs[0].account.data.parsed.info; bal=Number(info.tokenAmount.uiAmount||0); ata=accs[0].pubkey;}
+    mBal.innerHTML=(bal>=1e4?fmt(bal):bal.toLocaleString(undefined,{maximumFractionDigits:3}))+'<small>SOLPOW</small>';
+    mShare.innerHTML=(MINTED_TOTAL>0?(bal/MINTED_TOTAL*100):0).toFixed(2)+'<small>%</small>';
+    mAta.textContent=ata?ata.slice(0,8)+"…"+ata.slice(-6):"none yet";
+    mineOut.style.display="";
+    paintMineLive();
+    if(ata){
+      const sigs=await rpc("getSignaturesForAddress",[ata,{limit:8}]);
+      mFinds.innerHTML=(sigs&&sigs.length)?sigs.map(x=>`<li><span>${x.signature.slice(0,14)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleString():"—"}</span></li>`).join(""):'<li class="muted">no settles yet</li>';
+    }else{mFinds.innerHTML='<li class="muted">no SOLPOW yet — mine a block and sign to claim</li>';}
+  }catch(e){mineErr.textContent="Lookup failed — check the address and try again.";}
+  finally{mineBtn.disabled=false; mineBtn.textContent=lbl;}
+}
+mineBtn.addEventListener("click",()=>lookupMine(mineAddr.value));
+mineAddr.addEventListener("keydown",e=>{if(e.key==="Enter")lookupMine(mineAddr.value);});
+mineConnect.addEventListener("click",async()=>{
+  mineErr.textContent=""; const p=svmProvider();
+  if(!p||!p.connect){mineErr.textContent="No X1 wallet found (X1, Backpack, or any Solana-standard).";return;}
+  try{ const r=await p.connect(); const a=((r&&r.publicKey)||p.publicKey).toString();
+    mineChip.textContent="◎ "+a.slice(0,4)+"…"+a.slice(-4); mineChip.style.display=""; mineConnect.style.display="none";
+    mineAddr.value=a; lookupMine(a);
+  }catch(e){mineErr.textContent="X1 connection rejected.";}
+});
+setInterval(()=>{ if(mineOut.style.display!=="none") paintMineLive(); },60000);
 
 // claim / sign — EVM (WalletConnect+fallback, required) + X1/SVM (payout)
 let acct=null,svmProv=null,svmAcct=null;
@@ -394,7 +512,7 @@ connectSvmBtn.addEventListener("click",async()=>{
     svmChip.textContent="◎ "+svmAcct.slice(0,4)+"…"+svmAcct.slice(-4); svmChip.style.display="";
     connectSvmBtn.style.display="none";
     payout.value=svmAcct; payout.readOnly=true; payout.classList.add("locked");   // payout = a wallet you can sign with
-    try{statAddr.value=svmAcct;}catch(_){}   // autofill the stats lookup with the connected X1 wallet
+    try{mineAddr.value=svmAcct;}catch(_){}   // autofill the My Mints lookup with the connected X1 wallet
     updateSign();
   }catch(e){claimErr.textContent="X1 connection rejected.";}
 });
@@ -420,68 +538,9 @@ signBtn.addEventListener("click",async()=>{
   }catch(e){claimErr.textContent="EVM signature rejected.";}
 });
 
-async function loadFinds(){
-  try{
-    const s=await rpc("getSignaturesForAddress",[CONFIG_PDA,{limit:6}]);
-    if(!s||!s.length){findsList.innerHTML='<li class="muted">no mints yet — be the genesis</li>';return;}
-    findsList.innerHTML=s.map(x=>`<li><span>${x.signature.slice(0,12)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleTimeString():"—"}</span></li>`).join("");
-  }catch(e){}
-}
-
-// live fleet mining — aggregated public stats the trusted box force-pushes to the
-// `stats` branch; read via the GitHub contents API (CORS-ok). Derived totals only:
-// no feed URL, no rig IP, no addresses. ~2 min effective refresh (static-host limit).
-const STATS_API="https://api.github.com/repos/BruhhBruhh/xron/contents/stats.json?ref=stats";
-const liveHps=document.getElementById("liveHps"),liveRigs=document.getElementById("liveRigs"),
-  liveXen=document.getElementById("liveXen"),liveXuni=document.getElementById("liveXuni"),
-  liveAtt=document.getElementById("liveAtt"),liveAge=document.getElementById("liveAge"),
-  liveDot=document.getElementById("liveDot");
-const ago=s=>{s=Math.max(0,s|0);return s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":Math.floor(s/3600)+"h ago";};
-async function loadLive(){
-  try{
-    const r=await fetch(STATS_API,{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-store"});
-    if(!r.ok)throw 0; const s=await r.json();
-    const age=Date.now()/1000-(s.updated||0), fresh=age<300&&(s.rigs||0)>0;
-    liveHps.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
-    liveRigs.textContent=s.rigs||0;
-    liveXen.innerHTML=(s.xen11||0)+'<small>mint SPOW</small>';
-    liveXuni.innerHTML=(s.xuni||0)+'<small>excluded</small>';
-    liveAtt.textContent=(s.attempts||0).toLocaleString();
-    liveAge.textContent=fresh?("updated "+ago(age)):((s.rigs||s.hps)?("last seen "+ago(age)):"no rigs mining right now");
-    liveDot.classList.toggle("on",fresh);
-  }catch(e){ liveAge.textContent="live stats unavailable"; liveDot.classList.remove("on"); }
-}
-// your stats — client-side lookup by X1 payout. getTokenAccountsByOwner(mint) returns the
-// owner's SOLPOW account directly, so no ATA derivation is needed in the browser.
-const statAddr=document.getElementById("statAddr"),statBtn=document.getElementById("statBtn"),
-  statErr=document.getElementById("statErr"),statOut=document.getElementById("statOut"),
-  statBal=document.getElementById("statBal"),statShare=document.getElementById("statShare"),
-  statAta=document.getElementById("statAta"),statFinds=document.getElementById("statFinds");
-async function lookupStats(a){
-  const addr=(a||"").trim(); statErr.textContent="";
-  if(!addr){statErr.textContent="Enter your X1 wallet address.";return;}
-  if(addr.length<32||addr.length>44){statErr.textContent="That doesn't look like an X1 address.";return;}
-  statBtn.disabled=true; const lbl=statBtn.textContent; statBtn.textContent="Reading chain…";
-  try{
-    const res=await rpc("getTokenAccountsByOwner",[addr,{mint:MINT},{encoding:"jsonParsed"}]);
-    const accs=(res&&res.value)||[]; let bal=0, ata=null;
-    if(accs.length){const info=accs[0].account.data.parsed.info; bal=Number(info.tokenAmount.uiAmount||0); ata=accs[0].pubkey;}
-    statBal.innerHTML=(bal>=1e4?fmt(bal):bal.toLocaleString(undefined,{maximumFractionDigits:3}))+'<small>SOLPOW</small>';
-    statShare.innerHTML=(MINTED_TOTAL>0?(bal/MINTED_TOTAL*100):0).toFixed(2)+'<small>%</small>';
-    statAta.textContent=ata?ata.slice(0,8)+"…"+ata.slice(-6):"none yet";
-    statOut.style.display="";
-    if(ata){
-      const sigs=await rpc("getSignaturesForAddress",[ata,{limit:8}]);
-      statFinds.innerHTML=(sigs&&sigs.length)?sigs.map(x=>`<li><span>${x.signature.slice(0,14)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleString():"—"}</span></li>`).join(""):'<li class="muted">no settles yet</li>';
-    }else{statFinds.innerHTML='<li class="muted">no SOLPOW yet — mine a block and sign to claim</li>';}
-  }catch(e){statErr.textContent="Lookup failed — check the address and try again.";}
-  finally{statBtn.disabled=false; statBtn.textContent=lbl;}
-}
-statBtn.addEventListener("click",()=>lookupStats(statAddr.value));
-statAddr.addEventListener("keydown",e=>{if(e.key==="Enter")lookupStats(statAddr.value);});
-
 progId.textContent=PROGRAM.slice(0,8)+"…"; mintId.textContent=MINT.slice(0,8)+"…";
-loadEmission(); loadFinds(); loadLive(); setInterval(loadEmission,30000); setInterval(loadFinds,30000); setInterval(loadLive,120000);
+loadEmission(); loadFinds(); loadLive();
+setInterval(loadEmission,30000); setInterval(loadFinds,30000); setInterval(loadLive,120000);
 </script>
 
 <!-- WalletConnect (EVM): any mobile/desktop wallet by QR/deep-link. Set PROJECT_ID
