@@ -157,6 +157,9 @@
     color:var(--grey);padding:13px 0;border-top:1px solid var(--line)}
   .finds li:first-child{border-top:0}
   .muted{color:var(--grey)}
+  .pdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:8px;vertical-align:middle}
+  .pdot.on{background:var(--green);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
   footer{max-width:860px;margin:0 auto;padding:46px 28px 70px;font-family:var(--mono);
     font-size:11.5px;color:var(--faint);line-height:1.9}
 </style>
@@ -182,6 +185,7 @@
   <div class="links">
     <a href="#how">How</a>
     <a href="#emission"><span class="dot" id="dot"></span>Emission</a>
+    <a href="#live">Live</a>
     <a href="#stats">Stats</a>
     <a href="#claim">Claim</a>
     <a href="#docs">Docs</a>
@@ -237,6 +241,19 @@
     <svg class="spark" id="spark" viewBox="0 0 1000 60" preserveAspectRatio="none"></svg>
     <p class="label" style="margin:56px 0 24px">Recent mints</p>
     <ul class="finds" id="findsList"><li class="muted">watching the chain…</li></ul>
+  </section>
+
+  <section id="live">
+    <p class="label"><span class="pdot" id="liveDot"></span>Live mining</p>
+    <p class="lead">Real argon2 work happening right now across every rig pointed at SOLPOW — aggregated fleet totals, read live. No per-miner feed, no addresses, nothing that could move funds.</p>
+    <div class="rows">
+      <div class="row"><span class="k">Hashrate</span><span class="v" id="liveHps">—<small>H/s</small></span></div>
+      <div class="row"><span class="k">Active rigs</span><span class="v" id="liveRigs">—</span></div>
+      <div class="row"><span class="k">XEN11 found</span><span class="v" id="liveXen">—<small>mint SPOW</small></span></div>
+      <div class="row"><span class="k">XUNI found</span><span class="v" id="liveXuni">—<small>excluded</small></span></div>
+      <div class="row"><span class="k">Hashes tried</span><span class="v" id="liveAtt">—</span></div>
+    </div>
+    <p class="muted mono" id="liveAge" style="font-size:11.5px;margin-top:24px">connecting…</p>
   </section>
 
   <section id="stats">
@@ -410,6 +427,30 @@ async function loadFinds(){
     findsList.innerHTML=s.map(x=>`<li><span>${x.signature.slice(0,12)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleTimeString():"—"}</span></li>`).join("");
   }catch(e){}
 }
+
+// live fleet mining — aggregated public stats the trusted box force-pushes to the
+// `stats` branch; read via the GitHub contents API (CORS-ok). Derived totals only:
+// no feed URL, no rig IP, no addresses. ~2 min effective refresh (static-host limit).
+const STATS_API="https://api.github.com/repos/BruhhBruhh/xron/contents/stats.json?ref=stats";
+const liveHps=document.getElementById("liveHps"),liveRigs=document.getElementById("liveRigs"),
+  liveXen=document.getElementById("liveXen"),liveXuni=document.getElementById("liveXuni"),
+  liveAtt=document.getElementById("liveAtt"),liveAge=document.getElementById("liveAge"),
+  liveDot=document.getElementById("liveDot");
+const ago=s=>{s=Math.max(0,s|0);return s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":Math.floor(s/3600)+"h ago";};
+async function loadLive(){
+  try{
+    const r=await fetch(STATS_API,{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-store"});
+    if(!r.ok)throw 0; const s=await r.json();
+    const age=Date.now()/1000-(s.updated||0), fresh=age<300&&(s.rigs||0)>0;
+    liveHps.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
+    liveRigs.textContent=s.rigs||0;
+    liveXen.innerHTML=(s.xen11||0)+'<small>mint SPOW</small>';
+    liveXuni.innerHTML=(s.xuni||0)+'<small>excluded</small>';
+    liveAtt.textContent=(s.attempts||0).toLocaleString();
+    liveAge.textContent=fresh?("updated "+ago(age)):((s.rigs||s.hps)?("last seen "+ago(age)):"no rigs mining right now");
+    liveDot.classList.toggle("on",fresh);
+  }catch(e){ liveAge.textContent="live stats unavailable"; liveDot.classList.remove("on"); }
+}
 // your stats — client-side lookup by X1 payout. getTokenAccountsByOwner(mint) returns the
 // owner's SOLPOW account directly, so no ATA derivation is needed in the browser.
 const statAddr=document.getElementById("statAddr"),statBtn=document.getElementById("statBtn"),
@@ -440,7 +481,7 @@ statBtn.addEventListener("click",()=>lookupStats(statAddr.value));
 statAddr.addEventListener("keydown",e=>{if(e.key==="Enter")lookupStats(statAddr.value);});
 
 progId.textContent=PROGRAM.slice(0,8)+"…"; mintId.textContent=MINT.slice(0,8)+"…";
-loadEmission(); loadFinds(); setInterval(loadEmission,30000); setInterval(loadFinds,30000);
+loadEmission(); loadFinds(); loadLive(); setInterval(loadEmission,30000); setInterval(loadFinds,30000); setInterval(loadLive,120000);
 </script>
 
 <!-- WalletConnect (EVM): any mobile/desktop wallet by QR/deep-link. Set PROJECT_ID
