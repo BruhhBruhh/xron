@@ -15,7 +15,7 @@
 #
 # See docker/README.md for cloud-by-cloud instructions.
 
-FROM nvidia/cuda:12.2.2-devel-ubuntu22.04
+FROM nvidia/cuda:12.8.1-devel-ubuntu22.04
 
 LABEL org.opencontainers.image.title="xron-miner" \
       org.opencontainers.image.description="Single-purpose XNM (XENBLOCKS) GPU miner" \
