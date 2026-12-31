@@ -4,6 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>SOLPOW</title>
+<link rel="icon" type="image/png" href="solpow.png" />
+<meta property="og:title" content="SOLPOW" />
+<meta property="og:description" content="Proof-of-work on X1, minted from genuine XENBLOCKS argon2 work. Mine once; the proof mints the token. Non-custodial." />
+<meta property="og:image" content="https://bruhhbruhh.github.io/xron/solpow.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content="https://bruhhbruhh.github.io/xron/solpow.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend+Giga:wght@100;300;400;500;600&display=swap" rel="stylesheet">
@@ -176,6 +182,7 @@
   <div class="links">
     <a href="#how">How</a>
     <a href="#emission"><span class="dot" id="dot"></span>Emission</a>
+    <a href="#stats">Stats</a>
     <a href="#claim">Claim</a>
     <a href="#docs">Docs</a>
     <a href="#faq">FAQ</a>
@@ -232,6 +239,23 @@
     <ul class="finds" id="findsList"><li class="muted">watching the chain…</li></ul>
   </section>
 
+  <section id="stats">
+    <p class="label">Your stats</p>
+    <p class="lead">Paste the X1 wallet you mine to — your SOLPOW balance and recent settles, read live from X1. No account, nothing stored; it's all on-chain.</p>
+    <div class="field"><label>Your X1 payout wallet</label><input id="statAddr" placeholder="your X1 address — or connect it in Claim to autofill" /></div>
+    <button class="btn" id="statBtn">Look up</button>
+    <div class="err" id="statErr"></div>
+    <div id="statOut" style="display:none">
+      <div class="rows" style="margin-top:32px">
+        <div class="row"><span class="k">Your SOLPOW</span><span class="v" id="statBal">—</span></div>
+        <div class="row"><span class="k">Share of minted</span><span class="v" id="statShare">—</span></div>
+        <div class="row"><span class="k">Token account</span><span class="v mono" id="statAta" style="font-size:13px">—</span></div>
+      </div>
+      <p class="label" style="margin:48px 0 20px">Your recent settles</p>
+      <ul class="finds" id="statFinds"><li class="muted">—</li></ul>
+    </div>
+  </section>
+
   <section id="claim">
     <p class="label">Claim your rigs</p>
     <p class="lead">Mine first, sign once to claim. You prove you own <span class="g">both</span> addresses — the <span class="g">EVM wallet</span> that salts your proofs and the <span class="g">X1 wallet</span> that gets paid — by signing one binding with each. Nothing is sent; the twin signatures bind owner&nbsp;→&nbsp;payout, so SOLPOW only ever settles to a wallet you control. <span class="g">One binding covers every rig you run under that address</span> — one rig or a hundred.</p>
@@ -286,6 +310,7 @@ const CONFIG_PDA="24QM9Y8y2zraSHBMibb6gdzD5XdmfDcNjwhAGEHSR7mp";
 const MINT="HJtBwfHtPdce9Hp4DZwSkrZ13cmSWUTnXShv8QXvpzKW";
 const DEC=1e9, CAP=4_020_000, FRONT_TOTAL=3_483_660, TAIL=420, P1=183, HORIZON=1460, SEC_DAY=86400;
 const BIND_TAG="XRON owner binding v1";
+let MINTED_TOTAL=0;
 
 const lam=Math.log(3)/P1; let _s=0; const _wf=[];
 for(let d=0;d<P1;d++){const v=Math.exp(-lam*d);_wf.push(v);_s+=v;}
@@ -309,7 +334,7 @@ async function loadEmission(){
     const acc=await rpc("getAccountInfo",[CONFIG_PDA,{encoding:"base64"}]);
     if(!acc||!acc.value)return;
     const d=b64(acc.value.data[0]); const dv=new DataView(d.buffer);
-    const tge=Number(dv.getBigInt64(168,true)), minted=Number(dv.getBigUint64(184,true))/DEC;
+    const tge=Number(dv.getBigInt64(168,true)), minted=Number(dv.getBigUint64(184,true))/DEC; MINTED_TOTAL=minted;
     const days=Math.max(0,(Math.floor(Date.now()/1000)-tge)/SEC_DAY), ceil=cumEnv(days);
     minted_el.innerHTML=fmt(minted)+'<small>SOLPOW</small>';
     pctCeil.innerHTML=(ceil>0?minted/ceil*100:0).toFixed(1)+'<small>%</small>';
@@ -332,7 +357,7 @@ const minted_el=document.getElementById("minted"),pctCeil=document.getElementByI
 
 // claim / sign — EVM (WalletConnect+fallback, required) + X1/SVM (payout)
 let acct=null,svmProv=null,svmAcct=null;
-const svmProvider=()=>window.backpack?.solana||window.solana||window.xnt||null;
+const svmProvider=()=>window.xnt||window.x1?.solana||window.x1||window.solana||window.backpack?.solana||null;
 function updateSign(){ signBtn.disabled=!(acct&&svmAcct); }   // both wallets required
 connectBtn.addEventListener("click",async()=>{
   claimErr.textContent="";
@@ -345,13 +370,14 @@ connectBtn.addEventListener("click",async()=>{
 });
 connectSvmBtn.addEventListener("click",async()=>{
   claimErr.textContent=""; svmProv=svmProvider();
-  if(!svmProv||!svmProv.connect){claimErr.textContent="No X1 wallet found (Backpack, X1, Solana-standard).";return;}
+  if(!svmProv||!svmProv.connect){claimErr.textContent="No X1 wallet found (X1, Backpack, or any Solana-standard).";return;}
   if(!svmProv.signMessage){claimErr.textContent="This X1 wallet can't sign messages — use Backpack or an X1 wallet that can.";return;}
   try{
     const r=await svmProv.connect(); svmAcct=((r&&r.publicKey)||svmProv.publicKey).toString();
     svmChip.textContent="◎ "+svmAcct.slice(0,4)+"…"+svmAcct.slice(-4); svmChip.style.display="";
     connectSvmBtn.style.display="none";
     payout.value=svmAcct; payout.readOnly=true; payout.classList.add("locked");   // payout = a wallet you can sign with
+    try{statAddr.value=svmAcct;}catch(_){}   // autofill the stats lookup with the connected X1 wallet
     updateSign();
   }catch(e){claimErr.textContent="X1 connection rejected.";}
 });
@@ -384,6 +410,35 @@ async function loadFinds(){
     findsList.innerHTML=s.map(x=>`<li><span>${x.signature.slice(0,12)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleTimeString():"—"}</span></li>`).join("");
   }catch(e){}
 }
+// your stats — client-side lookup by X1 payout. getTokenAccountsByOwner(mint) returns the
+// owner's SOLPOW account directly, so no ATA derivation is needed in the browser.
+const statAddr=document.getElementById("statAddr"),statBtn=document.getElementById("statBtn"),
+  statErr=document.getElementById("statErr"),statOut=document.getElementById("statOut"),
+  statBal=document.getElementById("statBal"),statShare=document.getElementById("statShare"),
+  statAta=document.getElementById("statAta"),statFinds=document.getElementById("statFinds");
+async function lookupStats(a){
+  const addr=(a||"").trim(); statErr.textContent="";
+  if(!addr){statErr.textContent="Enter your X1 wallet address.";return;}
+  if(addr.length<32||addr.length>44){statErr.textContent="That doesn't look like an X1 address.";return;}
+  statBtn.disabled=true; const lbl=statBtn.textContent; statBtn.textContent="Reading chain…";
+  try{
+    const res=await rpc("getTokenAccountsByOwner",[addr,{mint:MINT},{encoding:"jsonParsed"}]);
+    const accs=(res&&res.value)||[]; let bal=0, ata=null;
+    if(accs.length){const info=accs[0].account.data.parsed.info; bal=Number(info.tokenAmount.uiAmount||0); ata=accs[0].pubkey;}
+    statBal.innerHTML=fmt(bal)+'<small>SOLPOW</small>';
+    statShare.innerHTML=(MINTED_TOTAL>0?(bal/MINTED_TOTAL*100):0).toFixed(2)+'<small>%</small>';
+    statAta.textContent=ata?ata.slice(0,8)+"…"+ata.slice(-6):"none yet";
+    statOut.style.display="";
+    if(ata){
+      const sigs=await rpc("getSignaturesForAddress",[ata,{limit:8}]);
+      statFinds.innerHTML=(sigs&&sigs.length)?sigs.map(x=>`<li><span>${x.signature.slice(0,14)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleString():"—"}</span></li>`).join(""):'<li class="muted">no settles yet</li>';
+    }else{statFinds.innerHTML='<li class="muted">no SOLPOW yet — mine a block and sign to claim</li>';}
+  }catch(e){statErr.textContent="Lookup failed — check the address and try again.";}
+  finally{statBtn.disabled=false; statBtn.textContent=lbl;}
+}
+statBtn.addEventListener("click",()=>lookupStats(statAddr.value));
+statAddr.addEventListener("keydown",e=>{if(e.key==="Enter")lookupStats(statAddr.value);});
+
 progId.textContent=PROGRAM.slice(0,8)+"…"; mintId.textContent=MINT.slice(0,8)+"…";
 loadEmission(); loadFinds(); setInterval(loadEmission,30000); setInterval(loadFinds,30000);
 </script>
