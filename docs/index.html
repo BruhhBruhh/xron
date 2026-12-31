@@ -150,6 +150,12 @@
   /* connected wallet chips are interactive (switch / disconnect) */
   .tag.live{cursor:pointer;border-bottom:1px dotted var(--mint-border)}
   .tag.live:hover{color:var(--ink)}
+  /* claimed: binding payload tucked behind a toggle */
+  .binding{margin-top:30px}
+  .binding summary{cursor:pointer;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--grey);list-style:none}
+  .binding summary::-webkit-details-marker{display:none}
+  .binding summary:hover{color:var(--ink)}
+  .binding pre.sig{margin-top:14px}
 
   /* factory lifecycle diagram */
   .factory{display:flex;align-items:stretch;margin:6px 0 44px}
@@ -364,7 +370,7 @@
 
   <!-- CLAIM -->
   <div class="view" id="view-claim">
-    <div class="block">
+    <div class="block" id="claimForm">
       <p class="label">Claim your rigs</p>
       <p class="lead">Mine first, sign once to claim. You prove you own <span class="g">both</span> addresses — the <span class="g">EVM wallet</span> that salts your proofs and the <span class="g">X1 wallet</span> that gets paid — by signing one binding with each. Nothing is sent; the twin signatures bind owner&nbsp;→&nbsp;payout, so SOLPOW only ever settles to a wallet you control. <span class="g">One binding covers every rig you run under that address</span> — one rig or a hundred.</p>
       <div class="wallets">
@@ -376,7 +382,20 @@
       <div class="field"><label>Payout — your connected X1 wallet</label><input id="payout" placeholder="connect your X1 wallet above" /></div>
       <button class="btn" id="signBtn" disabled>Sign with both wallets</button>
       <div class="err" id="claimErr"></div>
-      <pre class="sig" id="sigOut" style="display:none"></pre>
+    </div>
+    <div class="block" id="claimDone" style="display:none">
+      <p class="label"><span class="pdot on"></span>Claimed</p>
+      <p class="lead">Owner <span class="mono g" id="cOwner">—</span> → payout <span class="mono g" id="cPayout">—</span>. Every XEN11 block your rigs find now settles here — one binding covers them all.</p>
+      <div class="rows">
+        <div class="row"><span class="k">Your SOLPOW</span><span class="v" id="cBal">—</span></div>
+        <div class="row"><span class="k">Live hashrate</span><span class="v" id="cHps">—<small>H/s</small></span></div>
+        <div class="row"><span class="k">Active rigs</span><span class="v" id="cRigs">—</span></div>
+      </div>
+      <div class="wallets" style="margin-top:30px">
+        <a class="btn" href="#mints">View my full dashboard</a>
+        <button class="btn ghost" id="claimAgain">Claim another wallet</button>
+      </div>
+      <details class="binding"><summary>Binding payload — for the attester</summary><pre class="sig" id="sigOut"></pre></details>
     </div>
   </div>
 
@@ -648,10 +667,27 @@ signBtn.addEventListener("click",async()=>{
       const r=await svmProv.signMessage(new TextEncoder().encode(msg),"utf8");
       svmSig=[...(r.signature||r)].map(b=>b.toString(16).padStart(2,"0")).join("");
     }catch(_){ claimErr.textContent="X1 signature rejected — both signatures are required to claim."; return; }
-    sigOut.style.display="";
-    sigOut.textContent=`✓ both wallets signed — hand to the attester (register_owner). One binding settles every rig under this 0x:\n\nowner:   ${acct.toLowerCase()}\npayout:  ${pay}\nnonce:   ${nonce}\neth_sig: ${sig}\nsvm_sig: ${svmSig}`;
+    // claimed ✓ — swap the sign form out for the owner's live SOLPOW stats
+    sigOut.textContent=`register_owner — hand to the attester:\n\nowner:   ${acct.toLowerCase()}\npayout:  ${pay}\nnonce:   ${nonce}\neth_sig: ${sig}\nsvm_sig: ${svmSig}`;
+    cOwner.textContent=acct.slice(0,6)+"…"+acct.slice(-4);
+    cPayout.textContent=pay.slice(0,4)+"…"+pay.slice(-4);
+    claimForm.style.display="none"; claimDone.style.display="";
+    try{ mineAddr.value=pay; lookupMine(pay); }catch(_){}   // pre-load the full dashboard too
+    showClaimedStats(pay);
   }catch(e){claimErr.textContent="EVM signature rejected.";}
 });
+async function showClaimedStats(addr){
+  const e=(LAST_STATS&&LAST_STATS.byOwner)?Object.values(LAST_STATS.byOwner).find(o=>o&&o.payout===addr):null;
+  cHps.innerHTML=((e&&e.hps)||0).toLocaleString()+"<small>H/s</small>";
+  cRigs.textContent=(e&&e.rigs)||0;
+  try{
+    const res=await rpc("getTokenAccountsByOwner",[addr,{mint:MINT},{encoding:"jsonParsed"}]);
+    const accs=(res&&res.value)||[]; let bal=0;
+    if(accs.length)bal=Number(accs[0].account.data.parsed.info.tokenAmount.uiAmount||0);
+    cBal.innerHTML=(bal>=1e4?fmt(bal):bal.toLocaleString(undefined,{maximumFractionDigits:3}))+"<small>SOLPOW</small>";
+  }catch(_){ cBal.textContent="unavailable"; }
+}
+claimAgain.addEventListener("click",()=>{ claimDone.style.display="none"; claimForm.style.display=""; });
 
 progId.textContent=PROGRAM.slice(0,8)+"…"; mintId.textContent=MINT.slice(0,8)+"…";
 
