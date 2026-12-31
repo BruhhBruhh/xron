@@ -52,9 +52,9 @@
     line-height:1;padding:0;margin-left:4px;font-family:var(--sans)}
   nav .themebtn:hover{color:var(--ink)}
   nav .links{display:flex;gap:26px;align-items:center}
-  nav .links a{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--grey)}
+  nav .links a{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--grey);cursor:pointer}
   nav .links a:hover{color:var(--green-ink)}
-  nav .links a.lead-link{color:var(--green-ink)}
+  nav .links a.active{color:var(--green-ink)}
   nav .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:middle}
   nav .dot.on{background:var(--green)}
   @media(max-width:880px){
@@ -71,15 +71,28 @@
   }
 
   main{max-width:860px;margin:0 auto;padding:0 28px}
-  section{padding:92px 0;border-bottom:1px solid var(--line)}
-  section:last-of-type{border-bottom:0}
   .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--grey);margin:0 0 34px}
 
+  /* view router: one page at a time (no long scroll) */
+  .view{display:none;padding:60px 0 20px}
+  .view.active{display:block;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  #view-home{padding-top:20px}
+  .block+.block{margin-top:62px;padding-top:58px;border-top:1px solid var(--line)}
+
   /* hero */
-  .hero{padding:120px 0 96px}
+  .hero{padding:96px 0 40px}
   .hero h1{font-size:74px;font-weight:100;letter-spacing:-.01em;margin:0;line-height:.95}
   .hero p{font-size:18px;color:var(--grey);margin:22px 0 0;max-width:460px;line-height:1.5}
   .hero .g{color:var(--green-ink)}
+  .herocta{display:flex;gap:12px;flex-wrap:wrap;margin:36px 0 0}
+  .herocta .btn{display:inline-block;text-decoration:none}
+  .glance{display:flex;gap:44px;flex-wrap:wrap;margin:56px 0 0;padding-top:34px;border-top:1px solid var(--line)}
+  .glance .gstat{display:flex;flex-direction:column;gap:5px}
+  .glance .gv{font-family:var(--mono);font-size:27px;letter-spacing:-.02em}
+  .glance .gv small{font-size:11px;color:var(--grey);margin-left:4px}
+  .glance .gk{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--grey)}
+  @media(max-width:560px){.hero h1{font-size:54px}.hero{padding:56px 0 30px}.glance{gap:28px}}
 
   /* emission rows */
   .rows{margin:0}
@@ -91,7 +104,7 @@
   .row .v small{font-size:13px;color:var(--grey);margin-left:5px}
   .spark{width:100%;height:60px;display:block;margin-top:40px}
 
-  /* dashboard emphasis: the account panel sits highest and reads as the primary view */
+  /* dashboard emphasis: the account panel reads as the primary view */
   .dash{background:var(--mint-bg);border:1px solid var(--mint-border);border-radius:16px;
     padding:38px 34px;margin-top:8px}
   @media(max-width:560px){.dash{padding:28px 20px}}
@@ -119,18 +132,18 @@
   pre.sig{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink);
     border-top:1px solid var(--line);padding-top:18px;margin-top:26px;white-space:pre-wrap;word-break:break-all}
 
-  /* auth flow */
-  .flow{margin:4px 0 50px;max-width:540px}
-  .flow .node{border:1px solid var(--line);border-radius:12px;padding:15px 17px}
-  .flow .node .n{font-size:14px;font-weight:500}
-  .flow .node .n .tag{font-family:var(--mono);font-size:11px;color:var(--grey);margin-left:8px;font-weight:400}
-  .flow .node .d{font-size:13px;color:var(--grey);margin-top:5px;line-height:1.5}
-  .flow .node.sign{border-color:var(--mint-border)}
-  .flow .node.sign .n{color:var(--green-ink)}
-  .flow .node.mint{border-color:var(--mint-border);background:var(--mint-bg)}
-  .flow .link{display:flex;align-items:center;gap:10px;padding:8px 0 8px 22px;
-    font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
-  .flow .link::before{content:"";width:1px;height:16px;background:var(--line)}
+  /* factory lifecycle diagram */
+  .factory{display:flex;align-items:stretch;margin:6px 0 44px}
+  .factory .fstage{flex:1;border:1px solid var(--line);border-radius:12px;padding:18px 12px;text-align:center}
+  .factory .fstage.g{border-color:var(--mint-border);background:var(--mint-bg)}
+  .factory .fi{color:var(--green-ink);font-size:17px;line-height:1}
+  .factory .ft{font-size:13px;font-weight:500;margin-top:9px}
+  .factory .fs{font-size:11px;color:var(--grey);margin-top:4px;line-height:1.4}
+  .factory .farr{display:flex;align-items:center;justify-content:center;color:var(--faint);padding:0 7px;font-size:13px}
+  @media(max-width:620px){
+    .factory{flex-direction:column}
+    .factory .farr{padding:7px 0;transform:rotate(90deg)}
+  }
 
   /* how-to steps */
   .steps{counter-reset:s;margin:0;padding:0;list-style:none}
@@ -190,152 +203,179 @@
 <nav>
   <div class="mark">solpow</div>
   <div class="links">
-    <a href="#mine" class="lead-link">My Mints</a>
-    <a href="#global"><span class="dot" id="dot"></span>Global</a>
-    <a href="#how">How</a>
-    <a href="#emission">Emission</a>
+    <a href="#home">Home</a>
+    <a href="#mints">My Mints</a>
+    <a href="#network"><span class="dot" id="dot"></span>Network</a>
+    <a href="#start">Mine</a>
     <a href="#claim">Claim</a>
     <a href="#docs">Docs</a>
-    <a href="#faq">FAQ</a>
+    <button class="themebtn" id="themeToggle" title="Theme">☾</button>
   </div>
 </nav>
 
 <main>
-  <div class="hero">
-    <h1>solpow</h1>
-    <p>Proof-of-work on <span class="g">X1</span>, minted from genuine XENBLOCKS argon2 work. Mine once; the proof mints the token. Non-custodial.</p>
+
+  <!-- HOME -->
+  <div class="view" id="view-home">
+    <div class="hero">
+      <h1>solpow</h1>
+      <p>Proof-of-work on <span class="g">X1</span>, minted from genuine XENBLOCKS argon2 work. Mine once; the proof mints the token. Non-custodial.</p>
+      <div class="herocta">
+        <a class="btn" href="#mints">Monitor my mints</a>
+        <a class="btn ghost" href="#start">Start mining</a>
+      </div>
+      <div class="glance">
+        <div class="gstat"><span class="gv" id="hMinted">—</span><span class="gk">minted</span></div>
+        <div class="gstat"><span class="gv" id="hHps">—</span><span class="gk">live hashrate</span></div>
+        <div class="gstat"><span class="gv" id="hDay">—</span><span class="gk">emission day</span></div>
+      </div>
+    </div>
   </div>
 
-  <section id="mine">
-    <p class="label"><span class="pdot" id="mineDot"></span>My mints</p>
-    <p class="lead">Connect or paste the X1 wallet you mine to — your live hashpower right now and every SPOW it has settled, read straight from X1 and your rigs. No account, nothing stored.</p>
-    <div class="dash">
-      <div class="wallets" style="margin-bottom:22px">
-        <button class="btn" id="mineConnect">Connect X1 wallet</button>
-        <span class="tag" id="mineChip" style="display:none"></span>
-      </div>
-      <div class="field" style="margin-bottom:16px"><label>Your X1 payout wallet</label><input id="mineAddr" placeholder="paste your X1 address, or connect above" /></div>
-      <button class="btn ghost" id="mineBtn">Look up</button>
-      <div class="err" id="mineErr"></div>
-      <div id="mineOut" style="display:none">
-        <p class="sub" style="margin:40px 0 4px">Live — right now</p>
-        <div class="rows">
-          <div class="row"><span class="k">Your hashrate</span><span class="v" id="mHps">—<small>H/s</small></span></div>
-          <div class="row"><span class="k">Your active rigs</span><span class="v" id="mRigs">—</span></div>
-          <div class="row"><span class="k">XEN11 found</span><span class="v" id="mXen">—<small>mint SPOW</small></span></div>
-          <div class="row"><span class="k">XUNI found</span><span class="v" id="mXuni">—<small>excluded</small></span></div>
+  <!-- MY MINTS -->
+  <div class="view" id="view-mints">
+    <div class="block">
+      <p class="label"><span class="pdot" id="mineDot"></span>My mints</p>
+      <p class="lead">Connect or paste the X1 wallet you mine to — your live hashpower right now and every SPOW it has settled, read straight from X1 and your rigs. No account, nothing stored.</p>
+      <div class="dash">
+        <div class="wallets" style="margin-bottom:22px">
+          <button class="btn" id="mineConnect">Connect X1 wallet</button>
+          <span class="tag" id="mineChip" style="display:none"></span>
         </div>
-        <p class="muted mono" id="mLiveAge" style="font-size:11.5px;margin-top:16px"></p>
-        <p class="sub" style="margin:46px 0 4px">Settled — on-chain</p>
-        <div class="rows">
-          <div class="row"><span class="k">Your SOLPOW</span><span class="v" id="mBal">—</span></div>
-          <div class="row"><span class="k">Share of minted</span><span class="v" id="mShare">—</span></div>
-          <div class="row"><span class="k">Token account</span><span class="v mono" id="mAta" style="font-size:13px">—</span></div>
+        <div class="field" style="margin-bottom:16px"><label>Your X1 payout wallet</label><input id="mineAddr" placeholder="paste your X1 address, or connect above" /></div>
+        <button class="btn ghost" id="mineBtn">Look up</button>
+        <div class="err" id="mineErr"></div>
+        <div id="mineOut" style="display:none">
+          <p class="sub" style="margin:40px 0 4px">Live — right now</p>
+          <div class="rows">
+            <div class="row"><span class="k">Your hashrate</span><span class="v" id="mHps">—<small>H/s</small></span></div>
+            <div class="row"><span class="k">Your active rigs</span><span class="v" id="mRigs">—</span></div>
+            <div class="row"><span class="k">XEN11 found</span><span class="v" id="mXen">—<small>mint SPOW</small></span></div>
+            <div class="row"><span class="k">XUNI found</span><span class="v" id="mXuni">—<small>excluded</small></span></div>
+          </div>
+          <p class="muted mono" id="mLiveAge" style="font-size:11.5px;margin-top:16px"></p>
+          <p class="sub" style="margin:46px 0 4px">Settled — on-chain</p>
+          <div class="rows">
+            <div class="row"><span class="k">Your SOLPOW</span><span class="v" id="mBal">—</span></div>
+            <div class="row"><span class="k">Share of minted</span><span class="v" id="mShare">—</span></div>
+            <div class="row"><span class="k">Token account</span><span class="v mono" id="mAta" style="font-size:13px">—</span></div>
+          </div>
+          <p class="sub" style="margin:40px 0 4px">Your recent mints</p>
+          <ul class="finds" id="mFinds"><li class="muted">—</li></ul>
         </div>
-        <p class="sub" style="margin:40px 0 4px">Your recent mints</p>
-        <ul class="finds" id="mFinds"><li class="muted">—</li></ul>
       </div>
     </div>
-  </section>
+  </div>
 
-  <section id="global">
-    <p class="label"><span class="pdot" id="liveDot"></span>Global · SOLPOW fleet</p>
-    <p class="lead">Every rig pointed at SOLPOW, right now — aggregated fleet totals, read live. No per-miner feed, no addresses, nothing that could move funds.</p>
-    <div class="rows">
-      <div class="row"><span class="k">Hashrate</span><span class="v" id="liveHps">—<small>H/s</small></span></div>
-      <div class="row"><span class="k">Active rigs</span><span class="v" id="liveRigs">—</span></div>
-      <div class="row"><span class="k">Miners</span><span class="v" id="liveOwners">—</span></div>
-      <div class="row"><span class="k">XEN11 found</span><span class="v" id="liveXen">—<small>mint SPOW</small></span></div>
-      <div class="row"><span class="k">XUNI found</span><span class="v" id="liveXuni">—<small>excluded</small></span></div>
-      <div class="row"><span class="k">Hashes tried</span><span class="v" id="liveAtt">—</span></div>
+  <!-- NETWORK (fleet + emission) -->
+  <div class="view" id="view-network">
+    <div class="block">
+      <p class="label"><span class="pdot" id="liveDot"></span>Global · SOLPOW fleet</p>
+      <p class="lead">Every rig pointed at SOLPOW, right now — aggregated fleet totals, read live. No per-miner feed, no addresses, nothing that could move funds.</p>
+      <div class="rows">
+        <div class="row"><span class="k">Hashrate</span><span class="v" id="liveHps">—<small>H/s</small></span></div>
+        <div class="row"><span class="k">Active rigs</span><span class="v" id="liveRigs">—</span></div>
+        <div class="row"><span class="k">Miners</span><span class="v" id="liveOwners">—</span></div>
+        <div class="row"><span class="k">XEN11 found</span><span class="v" id="liveXen">—<small>mint SPOW</small></span></div>
+        <div class="row"><span class="k">XUNI found</span><span class="v" id="liveXuni">—<small>excluded</small></span></div>
+        <div class="row"><span class="k">Hashes tried</span><span class="v" id="liveAtt">—</span></div>
+      </div>
+      <p class="muted mono" id="liveAge" style="font-size:11.5px;margin-top:24px">connecting…</p>
+      <p class="label" style="margin:56px 0 16px">XENBLOCKS network</p>
+      <p class="muted" style="font-size:13.5px;line-height:1.6;max-width:560px">Network-wide XENBLOCKS / XNM context — total supply, difficulty, and network hashrate the SOLPOW work rides on — lands here next. <span style="color:var(--green-ink)">Coming soon.</span></p>
     </div>
-    <p class="muted mono" id="liveAge" style="font-size:11.5px;margin-top:24px">connecting…</p>
-    <p class="label" style="margin:56px 0 16px">XENBLOCKS network</p>
-    <p class="muted" style="font-size:13.5px;line-height:1.6;max-width:560px">Network-wide XENBLOCKS / XNM context — total supply, difficulty, and network hashrate the SOLPOW work rides on — lands here next. <span style="color:var(--green-ink)">Coming soon.</span></p>
-  </section>
+    <div class="block">
+      <p class="label"><span class="dot" id="dot2"></span>Emission</p>
+      <div class="rows">
+        <div class="row"><span class="k">Minted</span><span class="v" id="minted">—</span></div>
+        <div class="row"><span class="k">Max supply</span><span class="v">4.02M<small>SOLPOW</small></span></div>
+        <div class="row"><span class="k">Of ceiling</span><span class="v" id="pctCeil">—</span></div>
+        <div class="row"><span class="k">Day</span><span class="v" id="dayNo">—<small>/ 1460</small></span></div>
+        <div class="row"><span class="k">Today's rate</span><span class="v" id="rate">—<small>/day</small></span></div>
+      </div>
+      <svg class="spark" id="spark" viewBox="0 0 1000 60" preserveAspectRatio="none"></svg>
+      <p class="label" style="margin:56px 0 24px">Recent mints</p>
+      <ul class="finds" id="findsList"><li class="muted">watching the chain…</li></ul>
+    </div>
+  </div>
 
-  <section id="how">
-    <p class="label">Start mining</p>
-    <p class="lead">It looks like a web of keys, but it's one straight line — and you only ever sign, never send.</p>
-    <div class="flow">
-      <div class="node"><div class="n">Your rig<span class="tag">ed25519 rigID</span></div><div class="d">Mines argon2 and emits signed pulses. The rig key is generated on the box and never leaves it.</div></div>
-      <div class="link">signs &amp; emits ↓</div>
-      <div class="node sign"><div class="n">0x signature<span class="tag">your EVM wallet</span></div><div class="d">You sign the binding — proves the 0x is yours.</div></div>
-      <div class="link">↓</div>
-      <div class="node sign"><div class="n">X1 signature<span class="tag">your X1 wallet</span></div><div class="d">You sign the same binding — proves the payout is yours.</div></div>
-      <div class="link">both proofs ↓</div>
-      <div class="node"><div class="n">Attester<span class="tag">trusted relay</span></div><div class="d">Verifies both signatures, re-runs the argon2 proof, then relays on-chain. It pays the gas — you never send a transaction.</div></div>
-      <div class="link">mints ↓</div>
-      <div class="node mint"><div class="n">SPOW → your X1 wallet</div><div class="d">Every XEN11 block your rig finds settles SPOW to your payout.</div></div>
+  <!-- MINE (lifecycle diagram + setup) -->
+  <div class="view" id="view-start">
+    <div class="block">
+      <p class="label">Mine</p>
+      <p class="lead">Point any CUDA GPU at it and the proof does the rest — the same path every XRON token mints through. You only ever sign; you never send a transaction.</p>
+      <div class="factory">
+        <div class="fstage"><div class="fi">▣</div><div class="ft">Your rig</div><div class="fs">Any CUDA GPU hashes argon2</div></div>
+        <div class="farr">→</div>
+        <div class="fstage g"><div class="fi">◆</div><div class="ft">XEN11 proof</div><div class="fs">A signed pulse — the anchor</div></div>
+        <div class="farr">→</div>
+        <div class="fstage"><div class="fi">◉</div><div class="ft">Attester</div><div class="fs">Verifies &amp; relays on-chain</div></div>
+        <div class="farr">→</div>
+        <div class="fstage g"><div class="fi">●</div><div class="ft">Mint on X1</div><div class="fs">Token-2022</div></div>
+        <div class="farr">→</div>
+        <div class="fstage"><div class="fi">◎</div><div class="ft">Your payout</div><div class="fs">SPOW lands</div></div>
+      </div>
+      <p class="lead">Three steps to set it up. Any CUDA GPU — rented or your own.</p>
+      <ol class="steps">
+        <li><span class="t">Run the miner.</span><p>Point it at your public EVM address. The proof is identical either way — what changes is trust: baremetal is one machine you own; a rented rig stays non-custodial by serving its signed pulses for your own box to pull.</p>
+          <p class="opt">Baremetal — your own GPU</p>
+          <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
+          <p class="note">One trusted machine does everything — mine and settle on the same box.</p>
+          <p class="opt">Cloud — rented GPU (Vast, etc.)</p>
+          <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;-e PULSE_PORT=8737 \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
+          <p class="note">On Vast, set these as the template's Docker env and expose port 8737. Your own trusted machine pulls the feed and runs the attester — the private key never touches the rented box.</p></li>
+        <li><span class="t">Add as many rigs as you want.</span><p>Point every rig at the <span class="mono">same EVM address</span>. Each prints its own <span class="mono">rigID</span> for the pulse feed, but there's no per-rig signup — one binding covers them all.</p></li>
+        <li><span class="t">Sign once to claim.</span><p>In <a href="#claim" style="color:var(--green-ink)">Claim</a>, connect the EVM wallet that salts your proofs and an X1 wallet for payout, then sign the binding. From then on, <span class="g">every XEN11 block any of your rigs find</span> mints SOLPOW to your payout.</p></li>
+      </ol>
     </div>
-    <p class="lead">Three steps to set it up. Any CUDA GPU — rented or your own.</p>
-    <ol class="steps">
-      <li><span class="t">Run the miner.</span><p>Point it at your public EVM address. The proof is identical either way — what changes is trust: baremetal is one machine you own; a rented rig stays non-custodial by serving its signed pulses for your own box to pull.</p>
-        <p class="opt">Baremetal — your own GPU</p>
-        <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
-        <p class="note">One trusted machine does everything — mine and settle on the same box.</p>
-        <p class="opt">Cloud — rented GPU (Vast, etc.)</p>
-        <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;-e PULSE_PORT=8737 \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
-        <p class="note">On Vast, set these as the template's Docker env and expose port 8737. Your own trusted machine pulls the feed and runs the attester — the private key never touches the rented box.</p></li>
-      <li><span class="t">Add as many rigs as you want.</span><p>Point every rig at the <span class="mono">same EVM address</span>. Each prints its own <span class="mono">rigID</span> for the pulse feed, but there's no per-rig signup — one binding covers them all.</p></li>
-      <li><span class="t">Sign once to claim.</span><p>In <a href="#claim" style="color:var(--green-ink)">Claim</a> below, connect the EVM wallet that salts your proofs and an X1 wallet for payout, then sign the binding. From then on, <span class="g">every XEN11 block any of your rigs find</span> mints SOLPOW to your payout.</p></li>
-    </ol>
-  </section>
+  </div>
 
-  <section id="emission">
-    <p class="label"><span class="dot" id="dot2"></span>Emission</p>
-    <div class="rows">
-      <div class="row"><span class="k">Minted</span><span class="v" id="minted">—</span></div>
-      <div class="row"><span class="k">Max supply</span><span class="v">4.02M<small>SOLPOW</small></span></div>
-      <div class="row"><span class="k">Of ceiling</span><span class="v" id="pctCeil">—</span></div>
-      <div class="row"><span class="k">Day</span><span class="v" id="dayNo">—<small>/ 1460</small></span></div>
-      <div class="row"><span class="k">Today's rate</span><span class="v" id="rate">—<small>/day</small></span></div>
+  <!-- CLAIM -->
+  <div class="view" id="view-claim">
+    <div class="block">
+      <p class="label">Claim your rigs</p>
+      <p class="lead">Mine first, sign once to claim. You prove you own <span class="g">both</span> addresses — the <span class="g">EVM wallet</span> that salts your proofs and the <span class="g">X1 wallet</span> that gets paid — by signing one binding with each. Nothing is sent; the twin signatures bind owner&nbsp;→&nbsp;payout, so SOLPOW only ever settles to a wallet you control. <span class="g">One binding covers every rig you run under that address</span> — one rig or a hundred.</p>
+      <div class="wallets">
+        <button class="btn" id="connectBtn">Connect EVM wallet</button>
+        <span class="tag" id="acctChip" style="display:none"></span>
+        <button class="btn ghost" id="connectSvmBtn">Connect X1 wallet</button>
+        <span class="tag" id="svmChip" style="display:none"></span>
+      </div>
+      <div class="field"><label>Payout — your connected X1 wallet</label><input id="payout" placeholder="connect your X1 wallet above" /></div>
+      <button class="btn" id="signBtn" disabled>Sign with both wallets</button>
+      <div class="err" id="claimErr"></div>
+      <pre class="sig" id="sigOut" style="display:none"></pre>
     </div>
-    <svg class="spark" id="spark" viewBox="0 0 1000 60" preserveAspectRatio="none"></svg>
-    <p class="label" style="margin:56px 0 24px">Recent mints</p>
-    <ul class="finds" id="findsList"><li class="muted">watching the chain…</li></ul>
-  </section>
+  </div>
 
-  <section id="claim">
-    <p class="label">Claim your rigs</p>
-    <p class="lead">Mine first, sign once to claim. You prove you own <span class="g">both</span> addresses — the <span class="g">EVM wallet</span> that salts your proofs and the <span class="g">X1 wallet</span> that gets paid — by signing one binding with each. Nothing is sent; the twin signatures bind owner&nbsp;→&nbsp;payout, so SOLPOW only ever settles to a wallet you control. <span class="g">One binding covers every rig you run under that address</span> — one rig or a hundred.</p>
-    <div class="wallets">
-      <button class="btn" id="connectBtn">Connect EVM wallet</button>
-      <span class="tag" id="acctChip" style="display:none"></span>
-      <button class="btn ghost" id="connectSvmBtn">Connect X1 wallet</button>
-      <span class="tag" id="svmChip" style="display:none"></span>
+  <!-- DOCS (how it works + faq) -->
+  <div class="view" id="view-docs">
+    <div class="block">
+      <p class="label">How it works</p>
+      <div class="doc">
+        <div class="b"><h3>The work</h3><p>SOLPOW is minted from XENBLOCKS argon2id proof-of-work — the same hashing as XNM. Only XEN11 blocks, normal and super, mint SOLPOW; XUNI blocks are excluded. Point existing hashpower at it; there is nothing new to learn.</p></div>
+        <div class="b"><h3>Non-custodial</h3><p>The miner only ever holds public addresses. Your private key never touches the rig — which matters most on a rented box. You mine first and sign to claim: the rig buffers its proofs, you authorize the binding afterward, and the attester settles retroactively.</p></div>
+        <div class="b"><h3>The binding</h3><p>Each rig generates an ed25519 identity — the <span class="mono">rigID</span> — that signs its pulses. But you bind at the owner level: your <span class="mono">EVM address</span>&nbsp;→&nbsp;payout, signed once with both wallets. The EVM wallet proves the 0x is yours, the X1 wallet proves you control the payout — the same "own both addresses" rule XENBLOCKS uses to migrate, so SOLPOW can only ever settle to a wallet you hold. <span class="g">Every proof is salted by your 0x, so that one binding authorizes every rig you run.</span> On-chain, an ed25519 precompile plus a re-run of the argon2 proof gate every mint, fail-closed, so forged or replayed pulses are dropped before they cost anything.</p></div>
+        <div class="b"><h3>Emission</h3><p>4.02M SOLPOW maximum. 86.7% front-loads over the first 183 days — day&nbsp;0 emits roughly 3× day&nbsp;182 — then a flat 420&nbsp;SOLPOW/day tail to day&nbsp;1460. Difficulty sets the reward weight, w(D)&nbsp;=&nbsp;D&nbsp;÷&nbsp;100,000. What the schedule doesn't mint is forfeit — no backfill, scarcity by faith.</p></div>
+        <div class="b"><h3>On X1</h3><p>SOLPOW is a Token-2022 mint on X1 mainnet — program <span class="mono">3CvVmYaJ…1dDbe</span>, mint <span class="mono">HJtBwfHt…vpzKW</span>. Every figure on this page is read live from <span class="mono">rpc.mainnet.x1.xyz</span>.</p></div>
+      </div>
     </div>
-    <div class="field"><label>Payout — your connected X1 wallet</label><input id="payout" placeholder="connect your X1 wallet above" /></div>
-    <button class="btn" id="signBtn" disabled>Sign with both wallets</button>
-    <div class="err" id="claimErr"></div>
-    <pre class="sig" id="sigOut" style="display:none"></pre>
-  </section>
+    <div class="block">
+      <p class="label">FAQ</p>
+      <div class="faq">
+        <div class="qa"><p class="q">Do I have to give you my private key?</p><p class="a">No — never. The miner needs only your public EVM address. Every signature happens in your own wallet, on your own machine.</p></div>
+        <div class="qa"><p class="q">Cloud or baremetal?</p><p class="a">Both work. Rented GPUs scale instantly but bill by the hour whether or not you find blocks — a bet the token out-earns the rent. Baremetal costs only power: the lowest cost per proof, and no idle burn.</p></div>
+        <div class="qa"><p class="q">What if my rig finds a block before I sign?</p><p class="a">Mine first, sign to claim. Proofs are buffered; the moment you sign the binding they settle retroactively to your payout.</p></div>
+        <div class="qa"><p class="q">What actually mints SOLPOW?</p><p class="a">XEN11 blocks — normal and super. XUNI blocks don't mint. It is the same argon2 work that mints XNM.</p></div>
+        <div class="qa"><p class="q">How much is there?</p><p class="a">4.02M SOLPOW, most of it in the first six months, then a small daily tail to year four. Unminted supply is forfeit, not carried forward.</p></div>
+        <div class="qa"><p class="q">Which wallets?</p><p class="a">An EVM wallet — WalletConnect or an injected provider — <b>and</b> an X1 wallet (Backpack or any Solana-standard wallet that can sign messages). You sign the claim with both.</p></div>
+        <div class="qa"><p class="q">Why sign with two wallets?</p><p class="a">One signature proves the EVM address is yours; the other proves you actually control the X1 payout. Together they guarantee SOLPOW can't be pointed at a wallet you don't hold — no typos, no hijacked payouts. Already migrated your address at <a href="https://xenblocks.io/address_migration" target="_blank" rel="noopener" style="color:var(--green-ink)">xenblocks.io</a>? Use that same X1 wallet and SOLPOW lands beside your XNM.</p></div>
+        <div class="qa"><p class="q">Is the code open?</p><p class="a">Yes. The miner is on <a href="https://github.com/BruhhBruhh/xron" target="_blank" rel="noopener" style="color:var(--green-ink)">GitHub</a>.</p></div>
+        <div class="qa"><p class="q">Is this financial advice?</p><p class="a">No. SOLPOW is an experiment on X1. Mine at your own cost and risk; nothing here is a promise of value or return.</p></div>
+      </div>
+    </div>
+  </div>
 
-  <section id="docs">
-    <p class="label">How it works</p>
-    <div class="doc">
-      <div class="b"><h3>The work</h3><p>SOLPOW is minted from XENBLOCKS argon2id proof-of-work — the same hashing as XNM. Only XEN11 blocks, normal and super, mint SOLPOW; XUNI blocks are excluded. Point existing hashpower at it; there is nothing new to learn.</p></div>
-      <div class="b"><h3>Non-custodial</h3><p>The miner only ever holds public addresses. Your private key never touches the rig — which matters most on a rented box. You mine first and sign to claim: the rig buffers its proofs, you authorize the binding afterward, and the attester settles retroactively.</p></div>
-      <div class="b"><h3>The binding</h3><p>Each rig generates an ed25519 identity — the <span class="mono">rigID</span> — that signs its pulses. But you bind at the owner level: your <span class="mono">EVM address</span>&nbsp;→&nbsp;payout, signed once with both wallets. The EVM wallet proves the 0x is yours, the X1 wallet proves you control the payout — the same "own both addresses" rule XENBLOCKS uses to migrate, so SOLPOW can only ever settle to a wallet you hold. <span class="g">Every proof is salted by your 0x, so that one binding authorizes every rig you run.</span> On-chain, an ed25519 precompile plus a re-run of the argon2 proof gate every mint, fail-closed, so forged or replayed pulses are dropped before they cost anything.</p></div>
-      <div class="b"><h3>Emission</h3><p>4.02M SOLPOW maximum. 86.7% front-loads over the first 183 days — day&nbsp;0 emits roughly 3× day&nbsp;182 — then a flat 420&nbsp;SOLPOW/day tail to day&nbsp;1460. Difficulty sets the reward weight, w(D)&nbsp;=&nbsp;D&nbsp;÷&nbsp;100,000. What the schedule doesn't mint is forfeit — no backfill, scarcity by faith.</p></div>
-      <div class="b"><h3>On X1</h3><p>SOLPOW is a Token-2022 mint on X1 mainnet — program <span class="mono">3CvVmYaJ…1dDbe</span>, mint <span class="mono">HJtBwfHt…vpzKW</span>. Every figure on this page is read live from <span class="mono">rpc.mainnet.x1.xyz</span>.</p></div>
-    </div>
-  </section>
-
-  <section id="faq">
-    <p class="label">FAQ</p>
-    <div class="faq">
-      <div class="qa"><p class="q">Do I have to give you my private key?</p><p class="a">No — never. The miner needs only your public EVM address. Every signature happens in your own wallet, on your own machine.</p></div>
-      <div class="qa"><p class="q">Cloud or baremetal?</p><p class="a">Both work. Rented GPUs scale instantly but bill by the hour whether or not you find blocks — a bet the token out-earns the rent. Baremetal costs only power: the lowest cost per proof, and no idle burn.</p></div>
-      <div class="qa"><p class="q">What if my rig finds a block before I sign?</p><p class="a">Mine first, sign to claim. Proofs are buffered; the moment you sign the binding they settle retroactively to your payout.</p></div>
-      <div class="qa"><p class="q">What actually mints SOLPOW?</p><p class="a">XEN11 blocks — normal and super. XUNI blocks don't mint. It is the same argon2 work that mints XNM.</p></div>
-      <div class="qa"><p class="q">How much is there?</p><p class="a">4.02M SOLPOW, most of it in the first six months, then a small daily tail to year four. Unminted supply is forfeit, not carried forward.</p></div>
-      <div class="qa"><p class="q">Which wallets?</p><p class="a">An EVM wallet — WalletConnect or an injected provider — <b>and</b> an X1 wallet (Backpack or any Solana-standard wallet that can sign messages). You sign the claim with both.</p></div>
-      <div class="qa"><p class="q">Why sign with two wallets?</p><p class="a">One signature proves the EVM address is yours; the other proves you actually control the X1 payout. Together they guarantee SOLPOW can't be pointed at a wallet you don't hold — no typos, no hijacked payouts. Already migrated your address at <a href="https://xenblocks.io/address_migration" target="_blank" rel="noopener" style="color:var(--green-ink)">xenblocks.io</a>? Use that same X1 wallet and SOLPOW lands beside your XNM.</p></div>
-      <div class="qa"><p class="q">Is the code open?</p><p class="a">Yes. The miner is on <a href="https://github.com/BruhhBruhh/xron" target="_blank" rel="noopener" style="color:var(--green-ink)">GitHub</a>.</p></div>
-      <div class="qa"><p class="q">Is this financial advice?</p><p class="a">No. SOLPOW is an experiment on X1. Mine at your own cost and risk; nothing here is a promise of value or return.</p></div>
-    </div>
-  </section>
 </main>
 
 <footer>
@@ -382,6 +422,8 @@ async function loadEmission(){
     pctCeil.innerHTML=(ceil>0?minted/ceil*100:0).toFixed(1)+'<small>%</small>';
     dayNo.innerHTML=Math.floor(days)+'<small>/ 1460</small>';
     rate.innerHTML=fmt(dailyRate(days))+'<small>/day</small>';
+    var _hm=document.getElementById('hMinted'); if(_hm)_hm.innerHTML=fmt(minted)+'<small>SOLPOW</small>';
+    var _hd=document.getElementById('hDay'); if(_hd)_hd.innerHTML=Math.floor(days)+'<small>/1460</small>';
     drawSpark(days); document.getElementById("dot").classList.add("on"); document.getElementById("dot2").classList.add("on");
   }catch(e){}
 }
@@ -415,6 +457,7 @@ async function loadLive(){
     liveAtt.textContent=(s.attempts||0).toLocaleString();
     liveAge.textContent=fresh?("updated "+ago(age)):((s.rigs||s.hps)?("last seen "+ago(age)):"no rigs mining right now");
     liveDot.classList.toggle("on",fresh);
+    var _hh=document.getElementById('hHps'); if(_hh)_hh.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
     if(mineOut&&mineOut.style.display!=="none")paintMineLive();
   }catch(e){ liveAge.textContent="live stats unavailable"; liveDot.classList.remove("on"); }
 }
@@ -539,6 +582,19 @@ signBtn.addEventListener("click",async()=>{
 });
 
 progId.textContent=PROGRAM.slice(0,8)+"…"; mintId.textContent=MINT.slice(0,8)+"…";
+
+// ---- view router: one page at a time (clean, no long scroll)
+const VIEWS=["home","mints","network","start","claim","docs"];
+function showView(v){
+  if(!VIEWS.includes(v))v="home";
+  VIEWS.forEach(id=>{const el=document.getElementById("view-"+id);if(el)el.classList.toggle("active",id===v);});
+  document.querySelectorAll("nav .links a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+v));
+  window.scrollTo(0,0);
+}
+function routeFromHash(){ showView((location.hash||"#home").replace("#","")); }
+window.addEventListener("hashchange",routeFromHash);
+routeFromHash();
+
 loadEmission(); loadFinds(); loadLive();
 setInterval(loadEmission,30000); setInterval(loadFinds,30000); setInterval(loadLive,120000);
 </script>
