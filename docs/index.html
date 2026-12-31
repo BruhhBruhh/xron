@@ -132,6 +132,25 @@
   pre.sig{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink);
     border-top:1px solid var(--line);padding-top:18px;margin-top:26px;white-space:pre-wrap;word-break:break-all}
 
+  /* home — the idea (same work, three coins) */
+  .kicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--grey);margin:0 0 20px}
+  .kicker .g{color:var(--green-ink)}
+  .idea{margin-top:60px;padding-top:56px;border-top:1px solid var(--line)}
+  .ideatext{font-size:16px;color:var(--ink);line-height:1.65;max-width:600px;margin:14px 0 0}
+  .ideatext .g{color:var(--green-ink)}
+  .trip{display:flex;align-items:stretch;margin:34px 0 0}
+  .trip .coin{flex:1;border:1px solid var(--line);border-radius:12px;padding:18px 14px;text-align:center}
+  .trip .coin.g{border-color:var(--mint-border);background:var(--mint-bg)}
+  .trip .cn{font-size:14px;font-weight:500;letter-spacing:.01em}
+  .trip .coin.g .cn{color:var(--green-ink)}
+  .trip .cd{font-size:11px;color:var(--grey);margin-top:5px;line-height:1.4}
+  .trip .plus{display:flex;align-items:center;justify-content:center;color:var(--faint);padding:0 10px;font-size:15px}
+  .ideafoot{font-size:12px;color:var(--grey);margin:20px 0 0;text-align:center}
+  @media(max-width:620px){.trip{flex-direction:column}.trip .plus{padding:7px 0}}
+  /* connected wallet chips are interactive (switch / disconnect) */
+  .tag.live{cursor:pointer;border-bottom:1px dotted var(--mint-border)}
+  .tag.live:hover{color:var(--ink)}
+
   /* factory lifecycle diagram */
   .factory{display:flex;align-items:stretch;margin:6px 0 44px}
   .factory .fstage{flex:1;border:1px solid var(--line);border-radius:12px;padding:18px 12px;text-align:center}
@@ -218,8 +237,9 @@
   <!-- HOME -->
   <div class="view" id="view-home">
     <div class="hero">
+      <p class="kicker">Mined on <span class="g">X1</span> · Market on <span class="g">Solana</span></p>
       <h1>solpow</h1>
-      <p>Proof-of-work on <span class="g">X1</span>, minted from genuine XENBLOCKS argon2 work. Mine once; the proof mints the token. Non-custodial.</p>
+      <p>A proof-of-work token mined <b>side by side with XNM and Supers</b> — the same XENBLOCKS argon2 work your rig already runs. SOLPOW is the exhaust of the argon: no extra electricity, no second miner. Non-custodial.</p>
       <div class="herocta">
         <a class="btn" href="#mints">Monitor my mints</a>
         <a class="btn ghost" href="#start">Start mining</a>
@@ -229,6 +249,18 @@
         <div class="gstat"><span class="gv" id="hHps">—</span><span class="gk">live hashrate</span></div>
         <div class="gstat"><span class="gv" id="hDay">—</span><span class="gk">emission day</span></div>
       </div>
+    </div>
+    <div class="idea">
+      <p class="label">Same work, three coins</p>
+      <p class="ideatext">Your rig runs XENBLOCKS argon2 — the exact proof-of-work that mines <b>XNM</b> and <b>Supers</b>. SOLPOW rides those same proofs: no extra electricity, no second miner. It's the <span class="g">exhaust of the argon</span> — minted on X1 today, and built to cross to <span class="g">Solana</span> as a real proof-of-work token you can trade.</p>
+      <div class="trip">
+        <div class="coin"><div class="cn">XNM</div><div class="cd">the base reward</div></div>
+        <div class="plus">+</div>
+        <div class="coin"><div class="cn">Supers · X.BLK</div><div class="cd">rare super blocks</div></div>
+        <div class="plus">+</div>
+        <div class="coin g"><div class="cn">SOLPOW</div><div class="cd">same proof, a new coin</div></div>
+      </div>
+      <p class="ideafoot mono">one argon2 proof → XNM + Supers + SOLPOW</p>
     </div>
   </div>
 
@@ -354,6 +386,8 @@
       <p class="label">How it works</p>
       <div class="doc">
         <div class="b"><h3>The work</h3><p>SOLPOW is minted from XENBLOCKS argon2id proof-of-work — the same hashing as XNM. Only XEN11 blocks, normal and super, mint SOLPOW; XUNI blocks are excluded. Point existing hashpower at it; there is nothing new to learn.</p></div>
+        <div class="b"><h3>Side by side with XNM &amp; Supers</h3><p>SOLPOW doesn't compete with your XNM — it rides it. Every XEN11 proof your rig finds mints XNM (and, on a super block, X.BLK), and that exact proof mints SOLPOW too. Same rig, same argon2 hashing, same difficulty weight. Nothing extra to run, no electricity you weren't already spending — SOLPOW is the <span class="mono">exhaust</span> of the work you're doing anyway. XUNI blocks, which mint neither XNM supers nor rewards here, are the one kind skipped.</p></div>
+        <div class="b"><h3>Mined on X1, market on Solana</h3><p>The argon2 proofs emit on <span class="mono">X1</span>, so that's where SOLPOW settles — read live from <span class="mono">rpc.mainnet.x1.xyz</span>. It's being built to bridge to <span class="mono">Solana</span> as a tradeable proof-of-work token: mine it on X1, carry it to Solana's deeper liquidity. That bridge is roadmap, not a promise — SOLPOW is an experiment, and nothing here guarantees value or a market.</p></div>
         <div class="b"><h3>Non-custodial</h3><p>The miner only ever holds public addresses. Your private key never touches the rig — which matters most on a rented box. You mine first and sign to claim: the rig buffers its proofs, you authorize the binding afterward, and the attester settles retroactively.</p></div>
         <div class="b"><h3>The binding</h3><p>Each rig generates an ed25519 identity — the <span class="mono">rigID</span> — that signs its pulses. But you bind at the owner level: your <span class="mono">EVM address</span>&nbsp;→&nbsp;payout, signed once with both wallets. The EVM wallet proves the 0x is yours, the X1 wallet proves you control the payout — the same "own both addresses" rule XENBLOCKS uses to migrate, so SOLPOW can only ever settle to a wallet you hold. <span class="g">Every proof is salted by your 0x, so that one binding authorizes every rig you run.</span> On-chain, an ed25519 precompile plus a re-run of the argon2 proof gate every mint, fail-closed, so forged or replayed pulses are dropped before they cost anything.</p></div>
         <div class="b"><h3>Emission</h3><p>4.02M SOLPOW maximum. 86.7% front-loads over the first 183 days — day&nbsp;0 emits roughly 3× day&nbsp;182 — then a flat 420&nbsp;SOLPOW/day tail to day&nbsp;1460. Difficulty sets the reward weight, w(D)&nbsp;=&nbsp;D&nbsp;÷&nbsp;100,000. What the schedule doesn't mint is forfeit — no backfill, scarcity by faith.</p></div>
@@ -523,42 +557,80 @@ async function lookupMine(a){
 }
 mineBtn.addEventListener("click",()=>lookupMine(mineAddr.value));
 mineAddr.addEventListener("keydown",e=>{if(e.key==="Enter")lookupMine(mineAddr.value);});
-mineConnect.addEventListener("click",async()=>{
-  mineErr.textContent=""; const p=svmProvider();
-  if(!p||!p.connect){mineErr.textContent="No X1 wallet found (X1, Backpack, or any Solana-standard).";return;}
-  try{ const r=await p.connect(); const a=((r&&r.publicKey)||p.publicKey).toString();
-    mineChip.textContent="◎ "+a.slice(0,4)+"…"+a.slice(-4); mineChip.style.display=""; mineConnect.style.display="none";
-    mineAddr.value=a; lookupMine(a);
-  }catch(e){mineErr.textContent="X1 connection rejected.";}
-});
+// My Mints + Claim wallet connect are wired together in the reactive wallet layer below.
 setInterval(()=>{ if(mineOut.style.display!=="none") paintMineLive(); },60000);
 
-// claim / sign — EVM (WalletConnect+fallback, required) + X1/SVM (payout)
-let acct=null,svmProv=null,svmAcct=null;
-const svmProvider=()=>window.xnt||window.x1?.solana||window.x1||window.solana||window.backpack?.solana||null;
-function updateSign(){ signBtn.disabled=!(acct&&svmAcct); }   // both wallets required
-connectBtn.addEventListener("click",async()=>{
+// ---------- wallets: reactive connect — switch or disconnect live, no page refresh ----------
+let acct=null, evmProv=null, svmProv=null, svmAcct=null;
+const svmProvider=()=>window.xnt||window.x1?.solana||window.x1||window.backpack?.solana||window.solana||null;
+const shortEvm=a=>"◆ 0x"+a.slice(2,6)+"…"+a.slice(-4);
+const shortSvm=a=>"◎ "+a.slice(0,4)+"…"+a.slice(-4);
+function updateSign(){ signBtn.disabled=!(acct&&svmAcct); }   // both wallets required to claim
+
+function renderEvm(){
+  if(acct){ acctChip.textContent=shortEvm(acct); acctChip.title="Click to switch account"; acctChip.classList.add("live"); acctChip.style.display=""; connectBtn.style.display="none"; }
+  else{ acctChip.style.display="none"; acctChip.classList.remove("live"); connectBtn.style.display=""; }
+  updateSign();
+}
+function renderSvm(){
+  const on=!!svmAcct;
+  if(on){ svmChip.textContent=shortSvm(svmAcct); svmChip.title="Click to disconnect"; svmChip.classList.add("live"); svmChip.style.display=""; connectSvmBtn.style.display="none";
+    payout.value=svmAcct; payout.readOnly=true; payout.classList.add("locked"); }
+  else{ svmChip.style.display="none"; svmChip.classList.remove("live"); connectSvmBtn.style.display="";
+    payout.value=""; payout.readOnly=false; payout.classList.remove("locked"); }
+  if(typeof mineChip!=="undefined"&&mineChip&&mineConnect){
+    if(on){ mineChip.textContent=shortSvm(svmAcct); mineChip.title="Click to disconnect"; mineChip.classList.add("live"); mineChip.style.display=""; mineConnect.style.display="none"; }
+    else{ mineChip.style.display="none"; mineChip.classList.remove("live"); mineConnect.style.display=""; } }
+  updateSign();
+}
+
+function wireEvm(p){
+  if(!p||!p.on||p.__xw)return; p.__xw=true;
+  p.on("accountsChanged",a=>{ acct=(a&&a.length)?a[0]:null; claimErr.textContent=acct?"":"EVM wallet disconnected."; renderEvm(); });
+  p.on("chainChanged",()=>{});                      // personal_sign is chain-agnostic — nothing to do
+  try{ p.on("disconnect",()=>{ acct=null; renderEvm(); }); }catch(_){}
+}
+async function connectEvm(reopen){
   claimErr.textContent="";
   try{
-    acct=window.__evm?await window.__evm.connect():window.ethereum?(await window.ethereum.request({method:"eth_requestAccounts"}))[0]:null;
-    if(!acct){claimErr.textContent="No EVM wallet — scan with WalletConnect or install one.";return;}
-    acctChip.textContent="0x"+acct.slice(2,6)+"…"+acct.slice(-4); acctChip.style.display="";
-    connectBtn.style.display="none"; updateSign();
-  }catch(e){claimErr.textContent="EVM connection rejected.";}
-});
-connectSvmBtn.addEventListener("click",async()=>{
+    if(window.__evm){ acct=await window.__evm.connect(reopen); evmProv=window.__evm.provider; }
+    else if(window.ethereum){
+      if(reopen){ try{ await window.ethereum.request({method:"wallet_requestPermissions",params:[{eth_accounts:{}}]}); }catch(_){} }
+      acct=(await window.ethereum.request({method:"eth_requestAccounts"}))[0]; evmProv=window.ethereum;
+    } else { claimErr.textContent="No EVM wallet — scan with WalletConnect or install one."; return; }
+    if(!acct){ claimErr.textContent="No EVM account returned — approve the connection in your wallet."; return; }
+    wireEvm(evmProv); renderEvm();
+  }catch(e){ claimErr.textContent="EVM connection rejected."; }
+}
+
+function wireSvm(p){
+  if(!p||!p.on||p.__xw)return; p.__xw=true;
+  try{ p.on("accountChanged",pk=>{ svmAcct=pk?pk.toString():null; renderSvm();
+    if(svmAcct&&mineOut&&mineOut.style.display!=="none"){ mineAddr.value=svmAcct; lookupMine(svmAcct); } }); }catch(_){}
+  try{ p.on("disconnect",()=>{ svmAcct=null; renderSvm(); }); }catch(_){}
+}
+async function connectSvm(){
   claimErr.textContent=""; svmProv=svmProvider();
-  if(!svmProv||!svmProv.connect){claimErr.textContent="No X1 wallet found (X1, Backpack, or any Solana-standard).";return;}
-  if(!svmProv.signMessage){claimErr.textContent="This X1 wallet can't sign messages — use Backpack or an X1 wallet that can.";return;}
-  try{
-    const r=await svmProv.connect(); svmAcct=((r&&r.publicKey)||svmProv.publicKey).toString();
-    svmChip.textContent="◎ "+svmAcct.slice(0,4)+"…"+svmAcct.slice(-4); svmChip.style.display="";
-    connectSvmBtn.style.display="none";
-    payout.value=svmAcct; payout.readOnly=true; payout.classList.add("locked");   // payout = a wallet you can sign with
-    try{mineAddr.value=svmAcct;}catch(_){}   // autofill the My Mints lookup with the connected X1 wallet
-    updateSign();
-  }catch(e){claimErr.textContent="X1 connection rejected.";}
-});
+  if(!svmProv||!svmProv.connect){ claimErr.textContent="No X1 wallet found (X1, Backpack, or any Solana-standard)."; return null; }
+  if(!svmProv.signMessage){ claimErr.textContent="This X1 wallet can't sign messages — use Backpack or an X1 wallet that can."; return null; }
+  try{ const r=await svmProv.connect(); svmAcct=((r&&r.publicKey)||svmProv.publicKey).toString(); wireSvm(svmProv); renderSvm(); return svmAcct; }
+  catch(e){ claimErr.textContent="X1 connection rejected."; return null; }
+}
+async function disconnectSvm(){ try{ await svmProv?.disconnect?.(); }catch(_){}; svmAcct=null; renderSvm(); }
+
+connectBtn.addEventListener("click",()=>connectEvm(false));
+acctChip.addEventListener("click",()=>connectEvm(true));            // click the chip to switch account (reopens the picker)
+connectSvmBtn.addEventListener("click",connectSvm);
+svmChip.addEventListener("click",disconnectSvm);                    // click to disconnect → connect a different wallet
+mineConnect.addEventListener("click",async()=>{ mineErr.textContent=""; const a=await connectSvm(); if(a){ mineAddr.value=a; lookupMine(a); } else { mineErr.textContent=claimErr.textContent||"X1 connection rejected."; } });
+mineChip.addEventListener("click",disconnectSvm);
+
+// reflect an already-authorized wallet on load — no popups — so the UI is correct without a refresh
+(async()=>{
+  try{ if(window.ethereum){ const a=await window.ethereum.request({method:"eth_accounts"}); if(a&&a.length){ acct=a[0]; evmProv=(window.__evm&&window.__evm.provider)||window.ethereum; wireEvm(evmProv); renderEvm(); } } }catch(_){}
+  try{ const p=svmProvider(); if(p&&p.connect){ const r=await p.connect({onlyIfTrusted:true}).catch(()=>null); if(r){ svmAcct=((r&&r.publicKey)||p.publicKey).toString(); svmProv=p; wireSvm(p); renderSvm(); } } }catch(_){}
+})();
+
 signBtn.addEventListener("click",async()=>{
   claimErr.textContent="";
   const pay=payout.value.trim();
@@ -612,9 +684,13 @@ setInterval(loadEmission,30000); setInterval(loadFinds,30000); setInterval(loadL
     return wc;
   }
   window.__evm={
-    async connect(){
+    get provider(){ return (configured&&wc)?wc:(window.ethereum||null); },   // the live provider, for event listeners
+    async connect(reopen){
       if(configured){const p=await ensure();await p.connect();return p.accounts&&p.accounts[0];}
-      if(window.ethereum)return (await window.ethereum.request({method:"eth_requestAccounts"}))[0];
+      if(window.ethereum){
+        if(reopen){ try{ await window.ethereum.request({method:"wallet_requestPermissions",params:[{eth_accounts:{}}]}); }catch(_){} }
+        return (await window.ethereum.request({method:"eth_requestAccounts"}))[0];
+      }
       throw new Error("no EVM wallet");
     },
     async sign(msg,acct){
