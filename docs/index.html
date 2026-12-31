@@ -1,586 +1,416 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>XRON · XNM Miner Monitor</title>
-<meta name="description" content="Connect your X1 wallet to watch your XNM mining rewards grow and compare them against the live XNM market price." />
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SOLPOW</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend+Giga:wght@100;300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#05070a; --bg2:#0a0e14; --card:#0d131c; --line:#17202e;
-    --fg:#d6e4e0; --dim:#6f8591; --green:#00ff9c; --green2:#0bd98a;
-    --amber:#ffb454; --red:#ff5d6c; --blue:#4db5ff; --purple:#b78bff;
-    --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono","Fira Code",Menlo,Consolas,monospace;
+    --bg:#ffffff; --ink:#20242a; --grey:#9aa0a7; --faint:#c7ccd2;
+    --line:#ececec; --green:#12b981; --green-ink:#0e9c6b;
+    --nav-bg:rgba(255,255,255,.9); --mint-border:#c4ebd9; --mint-bg:#f4fbf8; --code-bg:#fafbfb;
+    --sans:"Lexend Giga",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif;
+    --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+    color-scheme:light;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0d0e10; --ink:#e9ebee; --grey:#878d95; --faint:#454b53;
+    --line:#23262b; --green:#16c78d; --green-ink:#4fe0aa;
+    --nav-bg:rgba(13,14,16,.9); --mint-border:#1f3f33; --mint-bg:#111a16; --code-bg:#15181c;
+    color-scheme:dark;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0d0e10; --ink:#e9ebee; --grey:#878d95; --faint:#454b53;
+      --line:#23262b; --green:#16c78d; --green-ink:#4fe0aa;
+      --nav-bg:rgba(13,14,16,.9); --mint-border:#1f3f33; --mint-bg:#111a16; --code-bg:#15181c;
+      color-scheme:dark;
+    }
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--mono)}
-  body{
-    min-height:100vh;
-    background:
-      radial-gradient(1100px 500px at 50% -10%, rgba(0,255,156,.06), transparent 60%),
-      radial-gradient(800px 400px at 100% 0%, rgba(77,181,255,.05), transparent 55%),
-      var(--bg);
-    padding:28px 16px 64px;
-  }
-  .wrap{max-width:960px;margin:0 auto}
-  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
-  .brand{display:flex;align-items:center;gap:12px}
-  .logo{
-    width:40px;height:40px;border:1px solid var(--green);border-radius:9px;
-    display:grid;place-items:center;color:var(--green);font-weight:700;font-size:19px;
-    box-shadow:0 0 22px rgba(0,255,156,.25) inset, 0 0 14px rgba(0,255,156,.15);
-  }
-  h1{font-size:17px;margin:0;letter-spacing:.5px}
-  h1 small{display:block;color:var(--dim);font-size:11px;font-weight:400;letter-spacing:1.5px;margin-top:2px}
-  .live{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim);letter-spacing:1px}
-  .dot{width:8px;height:8px;border-radius:50%;background:#30414f}
-  .dot.on{background:var(--green);box-shadow:0 0 0 0 rgba(0,255,156,.6);animation:pulse 2s infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,255,156,.5)}70%{box-shadow:0 0 0 7px rgba(0,255,156,0)}100%{box-shadow:0 0 0 0 rgba(0,255,156,0)}}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;font-size:15px;line-height:1.5}
+  a{color:inherit;text-decoration:none}
+  .mono{font-family:var(--mono)}
+  ::selection{background:var(--green);color:#fff}
 
-  .card{background:linear-gradient(180deg,var(--card),#0a0f17);border:1px solid var(--line);border-radius:14px;padding:18px}
-  .card + .card{margin-top:16px}
-
-  /* connect */
-  #connect .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .btn{
-    appearance:none;cursor:pointer;font-family:var(--mono);font-size:13px;
-    background:#0f1a16;color:var(--green);border:1px solid var(--green);border-radius:9px;
-    padding:11px 16px;transition:.15s;letter-spacing:.3px;
+  /* top menu */
+  nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 28px;border-bottom:1px solid var(--line);background:var(--nav-bg)}
+  nav .mark{font-size:13px;font-weight:300;letter-spacing:.28em}
+  nav .themebtn{background:none;border:0;color:var(--grey);cursor:pointer;font-size:14px;
+    line-height:1;padding:0;margin-left:4px;font-family:var(--sans)}
+  nav .themebtn:hover{color:var(--ink)}
+  nav .links{display:flex;gap:26px;align-items:center}
+  nav .links a{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--grey)}
+  nav .links a:hover{color:var(--green-ink)}
+  nav .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:middle}
+  nav .dot.on{background:var(--green)}
+  @media(max-width:880px){
+    nav{padding:16px 20px}
+    nav .links{gap:15px}
+    nav .links a{font-size:10px;letter-spacing:.1em}
+    nav .mark{font-size:12px;letter-spacing:.2em}
   }
-  .btn:hover{background:var(--green);color:#04120c;box-shadow:0 0 18px rgba(0,255,156,.35)}
-  .btn.ghost{background:transparent;color:var(--dim);border-color:var(--line)}
-  .btn.ghost:hover{color:var(--fg);border-color:var(--dim);background:transparent;box-shadow:none}
-  .btn.sm{padding:7px 11px;font-size:12px}
-  .wallets{display:flex;gap:9px;flex-wrap:wrap}
-  .hint{color:var(--dim);font-size:12px;line-height:1.6}
-  .paste{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-  input[type=text]{
-    flex:1;min-width:230px;background:#070b10;border:1px solid var(--line);border-radius:9px;
-    color:var(--fg);font-family:var(--mono);font-size:12.5px;padding:10px 12px;
+  @media(max-width:560px){
+    nav{flex-wrap:wrap;gap:8px 0}
+    nav .mark{flex:1 0 100%}
+    nav .links{width:100%;gap:14px;flex-wrap:wrap}
+    nav .links a{letter-spacing:.06em}
   }
-  input[type=text]:focus{outline:none;border-color:var(--green)}
-  .addr-chip{display:inline-flex;align-items:center;gap:8px;background:#070d0a;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--green2)}
-  .addr-chip b{color:var(--fg);font-weight:500}
 
-  /* stat grid */
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-  .stat{background:#0a0f17;border:1px solid var(--line);border-radius:12px;padding:16px 16px 15px;position:relative;overflow:hidden}
-  .stat .k{color:var(--dim);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px}
-  .stat .v{font-size:24px;line-height:1.1;font-weight:600}
-  .stat .sub{color:var(--dim);font-size:11.5px;margin-top:7px}
-  .stat.hero{grid-column:1/-1;background:
-    radial-gradient(500px 160px at 0% 0%, rgba(0,255,156,.08), transparent 60%),#0a0f17;
-    border-color:#15382c}
-  .stat.hero .v{font-size:38px;color:var(--green)}
-  .tag{font-size:9px;letter-spacing:.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
-  .up{color:var(--green)} .down{color:var(--red)}
-  .mint{width:7px;height:7px;border-radius:2px;display:inline-block}
+  main{max-width:860px;margin:0 auto;padding:0 28px}
+  section{padding:92px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--grey);margin:0 0 34px}
 
-  /* economics */
-  .econ-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
-  label.fld{display:block;color:var(--dim);font-size:11px;letter-spacing:.8px;margin-bottom:6px}
-  .net{font-size:22px;font-weight:600}
-  .barrow{display:flex;align-items:center;gap:10px;margin-top:4px}
-  .sectitle{font-size:12px;letter-spacing:1.4px;color:var(--dim);text-transform:uppercase;margin:0 0 14px;display:flex;align-items:center;gap:9px}
-  .sectitle::before{content:"";width:16px;height:1px;background:var(--line)}
-  .foot{margin-top:26px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;color:var(--dim);font-size:11px}
-  .foot a{color:var(--dim);text-decoration:none;border-bottom:1px dotted #2a3847}
-  .foot a:hover{color:var(--green)}
-  .err{color:var(--red);font-size:12px;margin-top:8px;min-height:16px}
-  .muted{color:var(--dim)}
-  .spin{display:inline-block;width:11px;height:11px;border:2px solid #223040;border-top-color:var(--green);border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px}
-  @keyframes sp{to{transform:rotate(360deg)}}
-  .hide{display:none!important}
-  .refresh-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:2px}
+  /* hero */
+  .hero{padding:120px 0 96px}
+  .hero h1{font-size:74px;font-weight:100;letter-spacing:-.01em;margin:0;line-height:.95}
+  .hero p{font-size:18px;color:var(--grey);margin:22px 0 0;max-width:460px;line-height:1.5}
+  .hero .g{color:var(--green-ink)}
+
+  /* emission rows */
+  .rows{margin:0}
+  .row{display:flex;align-items:baseline;justify-content:space-between;
+    padding:20px 0;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row .k{font-size:13px;color:var(--grey);letter-spacing:.02em}
+  .row .v{font-family:var(--mono);font-size:30px;letter-spacing:-.02em}
+  .row .v small{font-size:13px;color:var(--grey);margin-left:5px}
+  .spark{width:100%;height:60px;display:block;margin-top:40px}
+
+  /* claim */
+  .lead{font-size:16px;color:var(--ink);max-width:560px;margin:0 0 36px;line-height:1.6}
+  .lead .g{color:var(--green-ink)}
+  .wallets{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:30px}
+  .btn{appearance:none;cursor:pointer;font-family:var(--sans);font-size:13px;letter-spacing:.02em;
+    background:var(--green);color:#fff;border:1px solid var(--green);border-radius:0;padding:12px 22px}
+  .btn:hover{background:var(--green-ink);border-color:var(--green-ink)}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  .btn.ghost:hover{background:transparent;color:var(--green-ink);border-color:var(--green)}
+  .btn:disabled{opacity:.4;cursor:default}
+  .tag{font-family:var(--mono);font-size:12px;color:var(--green-ink)}
+  .field{margin-bottom:22px;max-width:560px}
+  .field label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--grey);margin-bottom:9px}
+  .field input{width:100%;font-family:var(--mono);font-size:14px;color:var(--ink);
+    background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:9px 0}
+  .field input:focus{outline:none;border-bottom-color:var(--green)}
+  .field input::placeholder{color:var(--faint)}
+  .field input.locked{color:var(--green-ink);border-bottom-color:var(--line)}
+  .err{color:#c7873a;font-size:12.5px;margin-top:14px;min-height:1em}
+  pre.sig{font-family:var(--mono);font-size:11.5px;line-height:1.6;color:var(--ink);
+    border-top:1px solid var(--line);padding-top:18px;margin-top:26px;white-space:pre-wrap;word-break:break-all}
+
+  /* auth flow */
+  .flow{margin:4px 0 50px;max-width:540px}
+  .flow .node{border:1px solid var(--line);border-radius:12px;padding:15px 17px}
+  .flow .node .n{font-size:14px;font-weight:500}
+  .flow .node .n .tag{font-family:var(--mono);font-size:11px;color:var(--grey);margin-left:8px;font-weight:400}
+  .flow .node .d{font-size:13px;color:var(--grey);margin-top:5px;line-height:1.5}
+  .flow .node.sign{border-color:var(--mint-border)}
+  .flow .node.sign .n{color:var(--green-ink)}
+  .flow .node.mint{border-color:var(--mint-border);background:var(--mint-bg)}
+  .flow .link{display:flex;align-items:center;gap:10px;padding:8px 0 8px 22px;
+    font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+  .flow .link::before{content:"";width:1px;height:16px;background:var(--line)}
+
+  /* how-to steps */
+  .steps{counter-reset:s;margin:0;padding:0;list-style:none}
+  .steps li{counter-increment:s;position:relative;padding:24px 0 24px 56px;border-top:1px solid var(--line)}
+  .steps li:first-child{border-top:0}
+  .steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:0;top:25px;
+    font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--green-ink)}
+  .steps .t{font-size:15px;font-weight:500}
+  .steps p{margin:7px 0 0;color:var(--grey);font-size:14px;line-height:1.55;max-width:600px}
+  .steps .opt{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--green-ink);margin:24px 0 10px}
+  .steps .note{font-size:12.5px;color:var(--grey);line-height:1.55;margin:12px 0 0;max-width:560px}
+
+  /* docs blocks */
+  .doc .b{padding:26px 0;border-top:1px solid var(--line)}
+  .doc .b:first-child{border-top:0}
+  .doc h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);font-weight:500;margin:0 0 10px}
+  .doc p{font-size:14px;color:var(--grey);line-height:1.65;max-width:620px;margin:0}
+  .doc .mono{color:var(--ink)}
+
+  /* faq */
+  .faq .qa{padding:24px 0;border-top:1px solid var(--line)}
+  .faq .qa:first-child{border-top:0}
+  .faq .q{font-size:15px;font-weight:500;margin:0}
+  .faq .a{font-size:14px;color:var(--grey);line-height:1.65;max-width:620px;margin:9px 0 0}
+
+  /* miner + finds */
+  .cmd{font-family:var(--mono);font-size:12.5px;color:var(--ink);background:var(--code-bg);
+    border:1px solid var(--line);padding:16px 18px;overflow:auto;white-space:nowrap}
+  .finds{list-style:none;margin:0;padding:0}
+  .finds li{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12.5px;
+    color:var(--grey);padding:13px 0;border-top:1px solid var(--line)}
+  .finds li:first-child{border-top:0}
+  .muted{color:var(--grey)}
+  footer{max-width:860px;margin:0 auto;padding:46px 28px 70px;font-family:var(--mono);
+    font-size:11.5px;color:var(--faint);line-height:1.9}
 </style>
+<script>
+  // theme: respect saved choice first paint (no flash), else system preference
+  (function(){try{var t=localStorage.getItem('spow-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+  document.addEventListener('DOMContentLoaded',function(){
+    var b=document.getElementById('themeToggle');if(!b)return;
+    function cur(){var c=document.documentElement.getAttribute('data-theme');
+      return c?c:((window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light');}
+    function paint(){b.textContent=cur()==='dark'?'☀':'☾';}
+    paint();
+    b.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';
+      document.documentElement.setAttribute('data-theme',n);
+      try{localStorage.setItem('spow-theme',n);}catch(e){}paint();});
+  });
+</script>
 </head>
 <body>
-<div class="wrap">
 
-  <header class="top">
-    <div class="brand">
-      <div class="logo">⛏</div>
-      <h1>XRON MONITOR<small>XNM MINING · LIVE ON X1</small></h1>
-    </div>
-    <div class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">idle</span></div>
-  </header>
-
-  <!-- CONNECT -->
-  <section class="card" id="connect">
-    <div class="sectitle">connect wallet</div>
-    <div class="row">
-      <div class="wallets" id="wallets"></div>
-      <span class="hint" id="noWallet">Detecting X1 / Backpack / Solana-standard wallets…</span>
-    </div>
-    <div class="paste">
-      <input type="text" id="addrInput" placeholder="paste your X1 (SVM) reward address  —  the address XNM is mined to" autocomplete="off" spellcheck="false" />
-      <button class="btn ghost sm" id="watchBtn">Watch address</button>
-    </div>
-    <div class="err" id="connErr"></div>
-    <div class="hint" style="margin-top:10px">
-      Your miner's identity is your <b>0x mining address</b>, but rewards are paid as <b>XNM</b> (Token-2022) to the
-      <b>X1 (SVM) address you registered</b> for it at
-      <a href="https://xenblocks.io/address_migration" target="_blank" style="color:var(--green)">address&nbsp;migration</a>.
-      So <b>connect the X1 wallet that holds your XNM</b>, or paste that registered X1 address above — not your 0x.
-      Balances are read live from <span class="muted">rpc.mainnet.x1.xyz</span> and XNM is priced on-chain from the xdex pool; nothing is custodial, no keys are touched.
-    </div>
-  </section>
-
-  <!-- DASHBOARD -->
-  <section id="dash" class="hide">
-    <div class="card" style="margin-bottom:16px">
-      <div class="refresh-row">
-        <span class="addr-chip">◎ <b id="who">—</b> <span id="whoKind" class="muted"></span></span>
-        <div style="display:flex;gap:9px;align-items:center">
-          <span class="hint" id="updated">—</span>
-          <button class="btn ghost sm" id="refreshBtn">↻ Refresh</button>
-          <button class="btn ghost sm" id="disconnectBtn">Disconnect</button>
-        </div>
-      </div>
-      <div style="margin-top:15px;display:flex;align-items:baseline;gap:13px;flex-wrap:wrap">
-        <span style="color:var(--dim);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase">total holdings</span>
-        <span id="totalUsd" style="font-size:30px;font-weight:600;color:var(--green)">—</span>
-        <span class="muted" id="totalSub" style="font-size:12px"></span>
-      </div>
-    </div>
-
-    <div class="card hide" id="zeroHint" style="border-color:#3a2f15;background:linear-gradient(180deg,#140f05,#0d0a04);margin-bottom:16px">
-      <div class="hint" style="color:var(--amber)">
-        ⚠ This address holds no XNM, X.BLK or XUNI. If you just connected a wallet, note that your mining rewards don't land on an arbitrary wallet —
-        they're paid to the <b>X1 address you registered</b> for your 0x miner. Switch to that account in your wallet, or
-        <a href="#" id="zeroPaste" style="color:var(--green)">paste your registered X1 address</a>.
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="sectitle">live mining status</div>
-      <div class="grid">
-        <div class="stat hero">
-          <div class="k">◎ XNM balance <span class="tag" id="xnmTag">live</span></div>
-          <div class="v" id="xnmBal">—</div>
-          <div class="sub" id="xnmUsd">—</div>
-        </div>
-        <div class="stat">
-          <div class="k"><span class="mint" style="background:var(--green)"></span> XNM price</div>
-          <div class="v" id="xnmPrice" style="font-size:20px">—</div>
-          <div class="sub" id="xntPrice">—</div>
-        </div>
-        <div class="stat">
-          <div class="k"><span class="mint" style="background:var(--purple)"></span> X.BLK · superblocks</div>
-          <div class="v" id="xblkBal" style="font-size:22px">—</div>
-          <div class="sub" id="xblkSub">rare super-block rewards</div>
-        </div>
-        <div class="stat">
-          <div class="k"><span class="mint" style="background:var(--blue)"></span> XUNI</div>
-          <div class="v" id="xuniBal" style="font-size:22px">—</div>
-          <div class="sub" id="xuniSub">time-window blocks</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" id="releaseCard">
-      <div class="sectitle">reward releases · on-chain settlement</div>
-      <div class="grid">
-        <div class="stat">
-          <div class="k">⟲ last release</div>
-          <div class="v" id="lastRel" style="font-size:19px">—</div>
-          <div class="sub" id="lastRelSub">XNM / X.BLK / XUNI land in a monthly batch</div>
-        </div>
-        <div class="stat">
-          <div class="k">⏭ next release (est.)</div>
-          <div class="v" id="nextRel" style="font-size:19px">—</div>
-          <div class="sub" id="nextRelSub">~30 days after the last, ~18:30 UTC</div>
-        </div>
-        <div class="stat">
-          <div class="k">⛓ how it settles</div>
-          <div class="v" style="font-size:14px;line-height:1.55">treasury transfer<br>+ xen8 <span class="muted">UpdateRecordV2</span></div>
-          <div class="sub">batched, not per-block · <a href="https://docs.xenblocks.io/mining/xnm" target="_blank" style="color:var(--green)">halving emission ↗</a></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="sectitle">earning rate · mine vs market</div>
-      <div class="econ-grid">
-        <div class="stat">
-          <div class="k">⛏ reward rate</div>
-          <div class="v" id="rateXnm" style="font-size:20px">—</div>
-          <div class="sub" id="rateSub">XNM is released on-chain in batches — this averages credited XNM over time</div>
-        </div>
-        <div class="stat">
-          <div class="k">↗ earning value</div>
-          <div class="v" id="earnUsd" style="font-size:20px">—</div>
-          <div class="sub">credited XNM × live market price</div>
-        </div>
-        <div class="stat">
-          <div class="k">$ your GPU cost / hr</div>
-          <label class="fld" style="margin-top:2px">rig rental + power, USD/hr</label>
-          <div style="display:flex;gap:8px">
-            <input type="text" id="costInput" placeholder="e.g. 2.93" style="min-width:0" />
-          </div>
-        </div>
-        <div class="stat" id="netCard">
-          <div class="k">= net / hr</div>
-          <div class="net" id="netVal">—</div>
-          <div class="sub" id="netSub">earning − cost, at current XNM price</div>
-        </div>
-      </div>
-      <div class="hint" style="margin-top:12px">
-        XNM isn't credited block-by-block — it's <b>released on-chain in batches</b> when the X1 reward settlement runs, so your balance jumps in steps.
-        This averages the XNM credited to your address since the baseline (saved per-address), reflecting your <b>whole fleet's real payout</b> with no rig-log access.
-        A flat balance between releases is normal, not stalled mining — the longer it runs across releases, the truer it reads.
-        <button class="btn ghost sm" id="resetBase" style="margin-left:6px">reset baseline</button>
-      </div>
-    </div>
-  </section>
-
-  <div class="foot">
-    <a href="https://app.xdex.xyz/alpha/8EUkm5ChdmLm9pxKX3Q99APck1URfVqP9m9R3FQcP6Tb" target="_blank" rel="noopener">XNM/XNT pool ↗</a>
-    <a id="explorerLink" href="https://explorer.x1.xyz" target="_blank" rel="noopener">X1 explorer ↗</a>
-    <a href="https://github.com/BruhhBruhh/xron" target="_blank" rel="noopener">XRON miner ↗</a>
-    <span>prices on-chain · not financial advice</span>
+<nav>
+  <div class="mark">solpow</div>
+  <div class="links">
+    <a href="#how">How</a>
+    <a href="#emission"><span class="dot" id="dot"></span>Emission</a>
+    <a href="#claim">Claim</a>
+    <a href="#docs">Docs</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/BruhhBruhh/xron" target="_blank" rel="noopener">GitHub</a>
+    <button id="themeToggle" class="themebtn" type="button" aria-label="Toggle dark mode" title="Toggle theme">☾</button>
   </div>
-</div>
+</nav>
+
+<main>
+  <div class="hero">
+    <h1>solpow</h1>
+    <p>Proof-of-work on <span class="g">X1</span>, minted from genuine XENBLOCKS argon2 work. Mine once; the proof mints the token. Non-custodial.</p>
+  </div>
+
+  <section id="how">
+    <p class="label">Start mining</p>
+    <p class="lead">It looks like a web of keys, but it's one straight line — and you only ever sign, never send.</p>
+    <div class="flow">
+      <div class="node"><div class="n">Your rig<span class="tag">ed25519 rigID</span></div><div class="d">Mines argon2 and emits signed pulses. The rig key is generated on the box and never leaves it.</div></div>
+      <div class="link">signs &amp; emits ↓</div>
+      <div class="node sign"><div class="n">0x signature<span class="tag">your EVM wallet</span></div><div class="d">You sign the binding — proves the 0x is yours.</div></div>
+      <div class="link">↓</div>
+      <div class="node sign"><div class="n">X1 signature<span class="tag">your X1 wallet</span></div><div class="d">You sign the same binding — proves the payout is yours.</div></div>
+      <div class="link">both proofs ↓</div>
+      <div class="node"><div class="n">Attester<span class="tag">trusted relay</span></div><div class="d">Verifies both signatures, re-runs the argon2 proof, then relays on-chain. It pays the gas — you never send a transaction.</div></div>
+      <div class="link">mints ↓</div>
+      <div class="node mint"><div class="n">SPOW → your X1 wallet</div><div class="d">Every XEN11 block your rig finds settles SPOW to your payout.</div></div>
+    </div>
+    <p class="lead">Three steps to set it up. Any CUDA GPU — rented or your own.</p>
+    <ol class="steps">
+      <li><span class="t">Run the miner.</span><p>Point it at your public EVM address. The proof is identical either way — what changes is trust: baremetal is one machine you own; a rented rig stays non-custodial by serving its signed pulses for your own box to pull.</p>
+        <p class="opt">Baremetal — your own GPU</p>
+        <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
+        <p class="note">One trusted machine does everything — mine and settle on the same box.</p>
+        <p class="opt">Cloud — rented GPU (Vast, etc.)</p>
+        <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;-e PULSE_PORT=8787 \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
+        <p class="note">On Vast, set these as the template's Docker env and expose port 8787. Your own trusted machine pulls the feed and runs the attester — the private key never touches the rented box.</p></li>
+      <li><span class="t">Add as many rigs as you want.</span><p>Point every rig at the <span class="mono">same EVM address</span>. Each prints its own <span class="mono">rigID</span> for the pulse feed, but there's no per-rig signup — one binding covers them all.</p></li>
+      <li><span class="t">Sign once to claim.</span><p>In <a href="#claim" style="color:var(--green-ink)">Claim</a> below, connect the EVM wallet that salts your proofs and an X1 wallet for payout, then sign the binding. From then on, <span class="g">every XEN11 block any of your rigs find</span> mints SOLPOW to your payout.</p></li>
+    </ol>
+  </section>
+
+  <section id="emission">
+    <p class="label">Emission</p>
+    <div class="rows">
+      <div class="row"><span class="k">Minted</span><span class="v" id="minted">—</span></div>
+      <div class="row"><span class="k">Max supply</span><span class="v">4.02M<small>SOLPOW</small></span></div>
+      <div class="row"><span class="k">Of ceiling</span><span class="v" id="pctCeil">—</span></div>
+      <div class="row"><span class="k">Day</span><span class="v" id="dayNo">—<small>/ 1460</small></span></div>
+      <div class="row"><span class="k">Today's rate</span><span class="v" id="rate">—<small>/day</small></span></div>
+    </div>
+    <svg class="spark" id="spark" viewBox="0 0 1000 60" preserveAspectRatio="none"></svg>
+    <p class="label" style="margin:56px 0 24px">Recent mints</p>
+    <ul class="finds" id="findsList"><li class="muted">watching the chain…</li></ul>
+  </section>
+
+  <section id="claim">
+    <p class="label">Claim your rigs</p>
+    <p class="lead">Mine first, sign once to claim. You prove you own <span class="g">both</span> addresses — the <span class="g">EVM wallet</span> that salts your proofs and the <span class="g">X1 wallet</span> that gets paid — by signing one binding with each. Nothing is sent; the twin signatures bind owner&nbsp;→&nbsp;payout, so SOLPOW only ever settles to a wallet you control. <span class="g">One binding covers every rig you run under that address</span> — one rig or a hundred.</p>
+    <div class="wallets">
+      <button class="btn" id="connectBtn">Connect EVM wallet</button>
+      <span class="tag" id="acctChip" style="display:none"></span>
+      <button class="btn ghost" id="connectSvmBtn">Connect X1 wallet</button>
+      <span class="tag" id="svmChip" style="display:none"></span>
+    </div>
+    <div class="field"><label>Payout — your connected X1 wallet</label><input id="payout" placeholder="connect your X1 wallet above" /></div>
+    <button class="btn" id="signBtn" disabled>Sign with both wallets</button>
+    <div class="err" id="claimErr"></div>
+    <pre class="sig" id="sigOut" style="display:none"></pre>
+  </section>
+
+  <section id="docs">
+    <p class="label">How it works</p>
+    <div class="doc">
+      <div class="b"><h3>The work</h3><p>SOLPOW is minted from XENBLOCKS argon2id proof-of-work — the same hashing as XNM. Only XEN11 blocks, normal and super, mint SOLPOW; XUNI blocks are excluded. Point existing hashpower at it; there is nothing new to learn.</p></div>
+      <div class="b"><h3>Non-custodial</h3><p>The miner only ever holds public addresses. Your private key never touches the rig — which matters most on a rented box. You mine first and sign to claim: the rig buffers its proofs, you authorize the binding afterward, and the attester settles retroactively.</p></div>
+      <div class="b"><h3>The binding</h3><p>Each rig generates an ed25519 identity — the <span class="mono">rigID</span> — that signs its pulses. But you bind at the owner level: your <span class="mono">EVM address</span>&nbsp;→&nbsp;payout, signed once with both wallets. The EVM wallet proves the 0x is yours, the X1 wallet proves you control the payout — the same "own both addresses" rule XENBLOCKS uses to migrate, so SOLPOW can only ever settle to a wallet you hold. <span class="g">Every proof is salted by your 0x, so that one binding authorizes every rig you run.</span> On-chain, an ed25519 precompile plus a re-run of the argon2 proof gate every mint, fail-closed, so forged or replayed pulses are dropped before they cost anything.</p></div>
+      <div class="b"><h3>Emission</h3><p>4.02M SOLPOW maximum. 86.7% front-loads over the first 183 days — day&nbsp;0 emits roughly 3× day&nbsp;182 — then a flat 420&nbsp;SOLPOW/day tail to day&nbsp;1460. Difficulty sets the reward weight, w(D)&nbsp;=&nbsp;D&nbsp;÷&nbsp;100,000. What the schedule doesn't mint is forfeit — no backfill, scarcity by faith.</p></div>
+      <div class="b"><h3>On X1</h3><p>SOLPOW is a Token-2022 mint on X1 mainnet — program <span class="mono">3CvVmYaJ…1dDbe</span>, mint <span class="mono">HJtBwfHt…vpzKW</span>. Every figure on this page is read live from <span class="mono">rpc.mainnet.x1.xyz</span>.</p></div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <p class="label">FAQ</p>
+    <div class="faq">
+      <div class="qa"><p class="q">Do I have to give you my private key?</p><p class="a">No — never. The miner needs only your public EVM address. Every signature happens in your own wallet, on your own machine.</p></div>
+      <div class="qa"><p class="q">Cloud or baremetal?</p><p class="a">Both work. Rented GPUs scale instantly but bill by the hour whether or not you find blocks — a bet the token out-earns the rent. Baremetal costs only power: the lowest cost per proof, and no idle burn.</p></div>
+      <div class="qa"><p class="q">What if my rig finds a block before I sign?</p><p class="a">Mine first, sign to claim. Proofs are buffered; the moment you sign the binding they settle retroactively to your payout.</p></div>
+      <div class="qa"><p class="q">What actually mints SOLPOW?</p><p class="a">XEN11 blocks — normal and super. XUNI blocks don't mint. It is the same argon2 work that mints XNM.</p></div>
+      <div class="qa"><p class="q">How much is there?</p><p class="a">4.02M SOLPOW, most of it in the first six months, then a small daily tail to year four. Unminted supply is forfeit, not carried forward.</p></div>
+      <div class="qa"><p class="q">Which wallets?</p><p class="a">An EVM wallet — WalletConnect or an injected provider — <b>and</b> an X1 wallet (Backpack or any Solana-standard wallet that can sign messages). You sign the claim with both.</p></div>
+      <div class="qa"><p class="q">Why sign with two wallets?</p><p class="a">One signature proves the EVM address is yours; the other proves you actually control the X1 payout. Together they guarantee SOLPOW can't be pointed at a wallet you don't hold — no typos, no hijacked payouts. Already migrated your address at <a href="https://xenblocks.io/address_migration" target="_blank" rel="noopener" style="color:var(--green-ink)">xenblocks.io</a>? Use that same X1 wallet and SOLPOW lands beside your XNM.</p></div>
+      <div class="qa"><p class="q">Is the code open?</p><p class="a">Yes. The miner is on <a href="https://github.com/BruhhBruhh/xron" target="_blank" rel="noopener" style="color:var(--green-ink)">GitHub</a>.</p></div>
+      <div class="qa"><p class="q">Is this financial advice?</p><p class="a">No. SOLPOW is an experiment on X1. Mine at your own cost and risk; nothing here is a promise of value or return.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  SOLPOW · program <span id="progId">—</span> · mint <span id="mintId">—</span><br/>
+  Non-custodial. The rig holds only public addresses; nothing here can move funds.
+</footer>
 
 <script>
-"use strict";
-const RPC = "https://rpc.mainnet.x1.xyz";
-const TOKEN2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
-const TOKEN     = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
-const MINTS = {
-  XNM:  "XNMbEwZFFBKQhqyW3taa8cAUp1xBUHfyzRFJQvZET4m",
-  XBLK: "XBLKLmxhADMVX3DsdwymvHyYbBYfKa5eKhtpiQ2kj7T",
-  XUNI: "XUNigZPoe8f657NkRf7KF8tqj9ekouT4SoECsD6G2Bm",
-};
-// pool vaults for on-chain pricing (stable addresses) — token vault + its WXNT vault
-const VAULT = {
-  xnm_tok:  "CHKUdSX9oBCGgMXot8CeGF9JYn9P4RG88NVkAet785Vz", // XNM  in XNM/XNT pool
-  xnm_wxnt: "AwrhjzADwZ38LEE6zxXf2k18YF1QKwH3ZZAeZ1ZZG9gF",
-  xblk_tok: "6k2hP1NkV8aDhXa3vBjdBgVcQ2GJzn8tNCkWEXB7ypSc", // X.BLK in X.BLK/XNT pool
-  xblk_wxnt:"CLphX3rVZzRbp6XfCDLnqPnUhYZbMQhjYfYhLyLGJbV4",
-  xuni_tok: "3Ar9LtKBsXXp2zNmBzVRNph1LHRrGXMZ9AqKUdHRWihe", // XUNI in XUNI/XNT pool
-  xuni_wxnt:"92fg39Xxs1eR5Tp5uzXRQv2wahi8BpxBW1M7dNW2xgKz",
-  xnt_wxnt: "8wvV4HKBDFMLEUkVWp1WPNa5ano99XCm3f9t3troyLb", // WXNT in XNT/USDC.X pool
-  xnt_usdc: "7iw2adw8Af7x3pY7gj5RwczFXuGjCoX92Gfy3avwXQtg", // USDC.X in XNT/USDC.X pool
-};
-const RELEASE_DAYS = 30; // XNM/X.BLK/XUNI settle in a ~monthly on-chain batch
-const REFRESH_MS = 20000;
+const RPC="https://rpc.mainnet.x1.xyz";
+const PROGRAM="3CvVmYaJbrqET6QTJ3uE35emX7Bq99qwdmUCYMD1dDbe";
+const CONFIG_PDA="24QM9Y8y2zraSHBMibb6gdzD5XdmfDcNjwhAGEHSR7mp";
+const MINT="HJtBwfHtPdce9Hp4DZwSkrZ13cmSWUTnXShv8QXvpzKW";
+const DEC=1e9, CAP=4_020_000, FRONT_TOTAL=3_483_660, TAIL=420, P1=183, HORIZON=1460, SEC_DAY=86400;
+const BIND_TAG="XRON owner binding v1";
 
-let owner = null, ownerKind = "", provider = null, timer = null, countdownTimer = null;
-let lastPrice = null;
-let xnmAcct = null, relLoaded = false;
-
-/* ---------- rpc ---------- */
-async function rpc(method, params){
-  const r = await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},
-    body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})});
-  const j = await r.json();
-  if(j.error) throw new Error(j.error.message||"rpc error");
-  return j.result;
+const lam=Math.log(3)/P1; let _s=0; const _wf=[];
+for(let d=0;d<P1;d++){const v=Math.exp(-lam*d);_wf.push(v);_s+=v;}
+const FRONT=_wf.map(v=>v/_s*FRONT_TOTAL);
+function cumEnv(days){
+  if(days<=0)return 0; if(days>=HORIZON)return CAP;
+  const w=Math.floor(days),f=days-w; let c=0; const n=Math.min(w,P1);
+  for(let d=0;d<n;d++)c+=FRONT[d];
+  if(w<P1){c+=(FRONT[w]||0)*f;return Math.min(c,CAP);}
+  c=FRONT_TOTAL+TAIL*(w-P1)+TAIL*f; return Math.min(c,CAP);
 }
+const dailyRate=days=>{const w=Math.floor(days);return w<P1?FRONT[w]:(w<HORIZON?TAIL:0);};
+const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(1)+"k":n.toFixed(0);
 
-/* ---------- price (fully on-chain) ---------- */
-async function getPrices(){
-  const keys=[VAULT.xnm_tok,VAULT.xnm_wxnt,VAULT.xblk_tok,VAULT.xblk_wxnt,
-              VAULT.xuni_tok,VAULT.xuni_wxnt,VAULT.xnt_wxnt,VAULT.xnt_usdc];
-  const res = await rpc("getMultipleAccounts",[keys,{encoding:"jsonParsed"}]);
-  const amt = a => a?.data?.parsed?.info?.tokenAmount?.uiAmount ?? 0;
-  const [xnm,xnmW,xblk,xblkW,xuni,xuniW,xntW,usdc]=res.value.map(amt);
-  if(!xntW||!usdc) throw new Error("pool read failed");
-  const usdPerXnt = usdc/xntW;
-  const px = (tok,wx)=> (tok&&wx)? (wx/tok)*usdPerXnt : null;
-  return { xntUsd:usdPerXnt, xnmUsd:px(xnm,xnmW), xblkUsd:px(xblk,xblkW), xuniUsd:px(xuni,xuniW) };
-}
+function b64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+async function rpc(m,p){const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});return (await r.json()).result;}
 
-/* ---------- balances ---------- */
-async function getBalances(addr){
-  const out = {XNM:0, XBLK:0, XUNI:0, accts:{}};
-  const byMint = {}; byMint[MINTS.XNM]="XNM"; byMint[MINTS.XBLK]="XBLK"; byMint[MINTS.XUNI]="XUNI";
-  for(const prog of [TOKEN2022, TOKEN]){
-    let res;
-    try{ res = await rpc("getTokenAccountsByOwner",[addr,{programId:prog},{encoding:"jsonParsed"}]); }
-    catch(e){ continue; }
-    for(const a of (res.value||[])){
-      const info = a.account.data.parsed.info;
-      const key = byMint[info.mint];
-      if(key){ out[key] += info.tokenAmount.uiAmount || 0; out.accts[key] = a.pubkey; }
-    }
-  }
-  return out;
-}
-
-// release history: when did XNM batches land, and how big was the last one?
-async function getReleases(xnmAcct){
-  if(!xnmAcct) return null;
-  let sigs;
-  try{ sigs = await rpc("getSignaturesForAddress",[xnmAcct,{limit:20}]); }catch(e){ return null; }
-  sigs = (sigs||[]).filter(s=>!s.err && s.blockTime);
-  if(!sigs.length) return null;
-  const last = sigs[0].blockTime;
-  let lastAmt = null;
+async function loadEmission(){
   try{
-    const tx = await rpc("getTransaction",[sigs[0].signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:0}]);
-    let sum=0;
-    for(const ins of (tx.transaction.message.instructions||[])){
-      const p=ins.parsed;
-      if(p && p.type==="transfer" && p.info && p.info.destination===xnmAcct){
-        sum += Number(p.info.amount)/1e9;
-      }
-    }
-    if(sum>0) lastAmt=sum;
+    const acc=await rpc("getAccountInfo",[CONFIG_PDA,{encoding:"base64"}]);
+    if(!acc||!acc.value)return;
+    const d=b64(acc.value.data[0]); const dv=new DataView(d.buffer);
+    const tge=Number(dv.getBigInt64(168,true)), minted=Number(dv.getBigUint64(184,true))/DEC;
+    const days=Math.max(0,(Math.floor(Date.now()/1000)-tge)/SEC_DAY), ceil=cumEnv(days);
+    minted_el.innerHTML=fmt(minted)+'<small>SOLPOW</small>';
+    pctCeil.innerHTML=(ceil>0?minted/ceil*100:0).toFixed(1)+'<small>%</small>';
+    dayNo.innerHTML=Math.floor(days)+'<small>/ 1460</small>';
+    rate.innerHTML=fmt(dailyRate(days))+'<small>/day</small>';
+    drawSpark(days); document.getElementById("dot").classList.add("on");
   }catch(e){}
-  return { last, lastAmt, count:sigs.length, next:last + RELEASE_DAYS*86400,
-           history: sigs.slice(0,5).map(s=>s.blockTime) };
 }
-
-/* ---------- formatting ---------- */
-const fmtNum = (n,d=0) => n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
-function fmtUsd(n){
-  if(n===0) return "$0.00";
-  if(Math.abs(n) >= 1) return "$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-  if(Math.abs(n) >= 0.01) return "$"+n.toFixed(4);
-  return "$"+n.toPrecision(4);
+function drawSpark(nowDays){
+  const W=1000,H=60,N=140,pts=[];
+  for(let i=0;i<=N;i++){const day=i/N*HORIZON,v=cumEnv(day);pts.push([i/N*W,H-(v/CAP)*(H-6)-3]);}
+  const path="M"+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" L");
+  const nx=Math.min(1,nowDays/HORIZON)*W, ny=H-(cumEnv(nowDays)/CAP)*(H-6)-3;
+  spark.innerHTML=`<path d="${path}" fill="none" stroke="#12b981" stroke-width="1.3"/>`+
+    `<line x1="${nx}" y1="0" x2="${nx}" y2="${H}" stroke="#c7ccd2" stroke-width="1" stroke-dasharray="2 3"/>`+
+    `<circle cx="${nx}" cy="${ny}" r="2.8" fill="#12b981"/>`;
 }
-function fmtPrice(n){ // small token price
-  if(n>=0.01) return "$"+n.toFixed(5);
-  return "$"+n.toPrecision(4);
-}
-const short = a => a.slice(0,4)+"…"+a.slice(-4);
+const minted_el=document.getElementById("minted"),pctCeil=document.getElementById("pctCeil"),
+  dayNo=document.getElementById("dayNo"),rate=document.getElementById("rate"),spark=document.getElementById("spark");
 
-/* ---------- baseline (earning rate) ---------- */
-function baseKey(a){ return "xron_base_"+a; }
-function loadBase(a){ try{return JSON.parse(localStorage.getItem(baseKey(a)));}catch(e){return null;} }
-function saveBase(a,b){ try{localStorage.setItem(baseKey(a),JSON.stringify(b));}catch(e){} }
-
-/* ---------- render ---------- */
-function setLive(state){ // 'idle'|'loading'|'ok'|'err'
-  const dot=document.getElementById("liveDot"), txt=document.getElementById("liveTxt");
-  dot.className="dot"+(state==="ok"?" on":"");
-  txt.textContent = state==="loading"?"syncing…":state==="ok"?"live":state==="err"?"error":"idle";
-}
-
-async function updateReleases(){
-  if(!xnmAcct) return;
-  const rel = await getReleases(xnmAcct);
-  if(!rel) return;
-  const d = new Date(rel.last*1000);
-  document.getElementById("lastRel").textContent = d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
-  document.getElementById("lastRelSub").textContent =
-    (rel.lastAmt!=null ? "+"+fmtNum(rel.lastAmt, rel.lastAmt<100?3:0)+" XNM credited" : "last batch")
-    + " · "+rel.count+" release"+(rel.count!==1?"s":"")+" on record";
-  const nd = new Date(rel.next*1000);
-  const days = Math.round((rel.next*1000 - Date.now())/86400000);
-  document.getElementById("nextRel").textContent = nd.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · ~18:30 UTC";
-  document.getElementById("nextRelSub").textContent = days>0
-    ? "in ~"+days+" day"+(days!==1?"s":"")+" (≈30-day cadence)"
-    : "overdue by ~"+(-days)+"d — next batch may be imminent";
-}
-
-async function refresh(){
-  if(!owner) return;
-  setLive("loading");
-  document.getElementById("updated").innerHTML='<span class="spin"></span> syncing';
+// claim / sign — EVM (WalletConnect+fallback, required) + X1/SVM (payout)
+let acct=null,svmProv=null,svmAcct=null;
+const svmProvider=()=>window.backpack?.solana||window.solana||window.xnt||null;
+function updateSign(){ signBtn.disabled=!(acct&&svmAcct); }   // both wallets required
+connectBtn.addEventListener("click",async()=>{
+  claimErr.textContent="";
   try{
-    const [bal, price] = await Promise.all([getBalances(owner), getPrices().catch(()=>lastPrice)]);
-    if(price) lastPrice = price;
-
-    document.getElementById("xnmBal").textContent = fmtNum(bal.XNM, bal.XNM<1000?3:0)+" XNM";
-    document.getElementById("xblkBal").textContent = fmtNum(bal.XBLK);
-    document.getElementById("xuniBal").textContent = fmtNum(bal.XUNI);
-    document.getElementById("zeroHint").classList.toggle("hide", (bal.XNM+bal.XBLK+bal.XUNI) > 0);
-
-    if(lastPrice){
-      const vXnm = lastPrice.xnmUsd ? bal.XNM*lastPrice.xnmUsd : 0;
-      const vXblk= lastPrice.xblkUsd? bal.XBLK*lastPrice.xblkUsd: 0;
-      const vXuni= lastPrice.xuniUsd? bal.XUNI*lastPrice.xuniUsd: 0;
-      const total= vXnm+vXblk+vXuni;
-      document.getElementById("xnmUsd").textContent = "≈ "+fmtUsd(vXnm)+" at market";
-      document.getElementById("xnmPrice").textContent = lastPrice.xnmUsd?fmtPrice(lastPrice.xnmUsd):"—";
-      document.getElementById("xntPrice").textContent = "XNT ≈ "+fmtUsd(lastPrice.xntUsd);
-      document.getElementById("xblkSub").textContent = lastPrice.xblkUsd ? ("≈ "+fmtUsd(vXblk)+"  ·  "+fmtPrice(lastPrice.xblkUsd)+" ea") : "rare super-block rewards";
-      document.getElementById("xuniSub").textContent = lastPrice.xuniUsd ? ("≈ "+fmtUsd(vXuni)+"  ·  "+fmtPrice(lastPrice.xuniUsd)+" ea") : "time-window blocks";
-      document.getElementById("totalUsd").textContent = fmtUsd(total);
-      document.getElementById("totalSub").textContent = "XNM "+fmtUsd(vXnm)+"  ·  X.BLK "+fmtUsd(vXblk)+"  ·  XUNI "+fmtUsd(vXuni);
-    }
-    xnmAcct = bal.accts.XNM || xnmAcct;
-    if(!relLoaded && xnmAcct){ relLoaded = true; updateReleases(); }
-
-    // earning rate from baseline
-    const now = Date.now();
-    let base = loadBase(owner);
-    if(!base || base.xnm > bal.XNM){ base = {t:now, xnm:bal.XNM}; saveBase(owner, base); }
-    const dh = (now - base.t)/3600000;
-    const dXnm = bal.XNM - base.xnm;
-    const mins = Math.round(dh*60);
-    const ago = dh<1 ? mins+" min" : fmtNum(dh,1)+" hr";
-    if(dXnm > 0 && dh > 0.0008){ // a release has landed since baseline
-      const xnmPerHr = dXnm/dh;
-      document.getElementById("rateXnm").textContent = fmtNum(xnmPerHr, xnmPerHr<100?2:0)+" XNM/hr";
-      document.getElementById("rateSub").textContent = "+"+fmtNum(dXnm,dXnm<100?3:0)+" XNM credited over "+ago+" (avg across releases)";
-      if(lastPrice){
-        const earnHr = xnmPerHr*lastPrice.xnmUsd;
-        document.getElementById("earnUsd").textContent = fmtUsd(earnHr)+" /hr";
-        updateNet(earnHr);
-      }
-    } else {
-      document.getElementById("rateXnm").textContent = "awaiting release…";
-      document.getElementById("rateSub").textContent = base.t===now ? "baseline set — rate builds once the next on-chain release credits XNM"
-        : "no new XNM credited in "+ago+" — releases are batched, not continuous";
-    }
-
-    const d = new Date();
-    document.getElementById("updated").textContent = "updated "+d.toLocaleTimeString();
-    setLive("ok");
-  }catch(e){
-    document.getElementById("updated").textContent = "error: "+e.message;
-    setLive("err");
-  }
-}
-
-function updateNet(earnHr){
-  const costRaw = parseFloat(document.getElementById("costInput").value);
-  const netEl = document.getElementById("netVal");
-  if(isNaN(costRaw)){ netEl.textContent="—"; netEl.className="net"; return; }
-  const net = earnHr - costRaw;
-  netEl.textContent = (net>=0?"+":"") + fmtUsd(net) + " /hr";
-  netEl.className = "net " + (net>=0?"up":"down");
-}
-
-/* ---------- connect ---------- */
-function startWatching(addr, kind, prov){
-  owner = addr; ownerKind = kind; provider = prov||null;
-  relLoaded = false; xnmAcct = null;
-  document.getElementById("connect").classList.add("hide");
-  document.getElementById("dash").classList.remove("hide");
-  document.getElementById("who").textContent = short(addr);
-  document.getElementById("whoKind").textContent = kind?("· "+kind):"";
-  document.getElementById("explorerLink").href = "https://explorer.x1.xyz/address/"+addr;
-  const cost = localStorage.getItem("xron_cost"); if(cost) document.getElementById("costInput").value = cost;
-  refresh();
-  if(timer) clearInterval(timer);
-  timer = setInterval(refresh, REFRESH_MS);
-}
-function disconnect(){
-  owner=null; relLoaded=false; xnmAcct=null; if(timer) clearInterval(timer);
-  try{ if(provider && provider.disconnect) provider.disconnect(); }catch(e){}
-  document.getElementById("dash").classList.add("hide");
-  document.getElementById("connect").classList.remove("hide");
-  setLive("idle");
-}
-
-function isValidAddr(a){ return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a); }
-
-/* wallet discovery: wallet-standard + injected fallbacks */
-const foundWallets = new Map(); // name -> {connect()}
-function addWalletButton(name, connectFn){
-  if(foundWallets.has(name)) return;
-  foundWallets.set(name, connectFn);
-  document.getElementById("noWallet").classList.add("hide");
-  const b=document.createElement("button");
-  b.className="btn"; b.textContent="Connect "+name;
-  b.onclick=async()=>{
-    document.getElementById("connErr").textContent="";
-    try{ const {address,prov}=await connectFn(); startWatching(address, name, prov); }
-    catch(e){ document.getElementById("connErr").textContent = (e.message||"connection cancelled"); }
-  };
-  document.getElementById("wallets").appendChild(b);
-}
-
-function discoverWallets(){
-  // --- Wallet Standard (correct handshake) ---
-  // App exposes { register(...wallets) }. Already-loaded wallets answer the
-  // app-ready event; wallets that load later fire register-wallet with a
-  // callback we hand our api to.
-  function register(){
-    for(const w of arguments){
-      try{
-        if(!w || !w.features) continue;
-        const hasSol = !w.chains || w.chains.some(c=>c && c.indexOf("solana:")===0);
-        const conn = w.features["standard:connect"];
-        if(!conn || !hasSol) continue;
-        addWalletButton(w.name, async()=>{
-          const res = await conn.connect();
-          const acct = (res && res.accounts && res.accounts[0]) || (w.accounts && w.accounts[0]);
-          if(!acct) throw new Error("no account");
-          return {address: acct.address, prov:w};
-        });
-      }catch(e){}
-    }
-    return function(){};
-  }
-  const api = { register };
-  window.addEventListener("wallet-standard:register-wallet", function(ev){
-    try{ if(typeof ev.detail==="function") ev.detail(api); }catch(e){}
-  });
-  try{ window.dispatchEvent(new CustomEvent("wallet-standard:app-ready", {detail:api})); }catch(e){}
-
-  // --- Legacy injected globals (wallets without Wallet Standard) ---
-  function sweepInjected(final){
-    const inj = [
-      ["Phantom",  window.phantom && window.phantom.solana],
-      ["Backpack", window.backpack],
-      ["Solflare", window.solflare],
-      ["X1 Wallet", window.xnt && (window.xnt.solana||window.xnt)],
-    ];
-    for(const [name,p] of inj){
-      if(p && typeof p.connect==="function"){
-        addWalletButton(name, async()=>{
-          const res = await p.connect();
-          const pk = (res && res.publicKey) || p.publicKey;
-          if(!pk) throw new Error("no account");
-          return {address: pk.toString(), prov:p};
-        });
-      }
-    }
-    if(foundWallets.size===0 && window.solana && typeof window.solana.connect==="function"){
-      addWalletButton(window.solana.isPhantom?"Phantom":"Wallet", async()=>{
-        const res = await window.solana.connect();
-        const pk = (res && res.publicKey) || window.solana.publicKey;
-        if(!pk) throw new Error("no account");
-        return {address: pk.toString(), prov:window.solana};
-      });
-    }
-    if(final && foundWallets.size===0){
-      document.getElementById("noWallet").innerHTML =
-        "No X1/Solana wallet detected in this browser. Install the "+
-        "<a href='https://chromewebstore.google.com/detail/x1-wallet/kcfmcpdmlchhbikbogddmgopmjbflnae' target='_blank' style='color:var(--green)'>X1 Wallet</a> "+
-        "or Backpack, or paste an address below to watch read-only.";
-    }
-  }
-  setTimeout(function(){sweepInjected(false);}, 500);
-  setTimeout(function(){sweepInjected(true);}, 1600);
-}
-
-/* ---------- wire up ---------- */
-document.getElementById("watchBtn").onclick=()=>{
-  const v=document.getElementById("addrInput").value.trim();
-  if(/^0x[0-9a-fA-F]{40}$/.test(v)){
-    document.getElementById("connErr").innerHTML="That's your <b>0x mining address</b>, not an X1 address. XNM is paid to the <b>X1 (SVM) address you registered</b> for it — paste that instead (it's in your X1 wallet, or look it up on the <a href='https://xenblocks.io/reg-ledger/' target='_blank' style='color:var(--green)'>reg-ledger</a>).";
-    return;
-  }
-  if(!isValidAddr(v)){ document.getElementById("connErr").textContent="That doesn't look like an X1 (SVM) address."; return; }
-  document.getElementById("connErr").textContent="";
-  startWatching(v, "watch-only");
-};
-document.getElementById("addrInput").addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("watchBtn").click(); });
-document.getElementById("refreshBtn").onclick=()=>{ refresh(); updateReleases(); };
-document.getElementById("disconnectBtn").onclick=disconnect;
-document.getElementById("zeroPaste").onclick=(e)=>{ e.preventDefault(); disconnect(); setTimeout(()=>document.getElementById("addrInput").focus(),50); };
-document.getElementById("resetBase").onclick=()=>{ if(owner){ localStorage.removeItem(baseKey(owner)); document.getElementById("rateXnm").textContent="measuring…"; document.getElementById("rateSub").textContent="baseline reset — rate rebuilds from now"; } };
-document.getElementById("costInput").addEventListener("input",e=>{
-  localStorage.setItem("xron_cost", e.target.value);
-  // recompute net using last shown earning
-  const earnTxt = document.getElementById("earnUsd").textContent.replace(/[^0-9.\-]/g,"");
-  const earnHr = parseFloat(earnTxt);
-  if(!isNaN(earnHr)) updateNet(earnHr);
+    acct=window.__evm?await window.__evm.connect():window.ethereum?(await window.ethereum.request({method:"eth_requestAccounts"}))[0]:null;
+    if(!acct){claimErr.textContent="No EVM wallet — scan with WalletConnect or install one.";return;}
+    acctChip.textContent="0x"+acct.slice(2,6)+"…"+acct.slice(-4); acctChip.style.display="";
+    connectBtn.style.display="none"; updateSign();
+  }catch(e){claimErr.textContent="EVM connection rejected.";}
+});
+connectSvmBtn.addEventListener("click",async()=>{
+  claimErr.textContent=""; svmProv=svmProvider();
+  if(!svmProv||!svmProv.connect){claimErr.textContent="No X1 wallet found (Backpack, X1, Solana-standard).";return;}
+  if(!svmProv.signMessage){claimErr.textContent="This X1 wallet can't sign messages — use Backpack or an X1 wallet that can.";return;}
+  try{
+    const r=await svmProv.connect(); svmAcct=((r&&r.publicKey)||svmProv.publicKey).toString();
+    svmChip.textContent="◎ "+svmAcct.slice(0,4)+"…"+svmAcct.slice(-4); svmChip.style.display="";
+    connectSvmBtn.style.display="none";
+    payout.value=svmAcct; payout.readOnly=true; payout.classList.add("locked");   // payout = a wallet you can sign with
+    updateSign();
+  }catch(e){claimErr.textContent="X1 connection rejected.";}
+});
+signBtn.addEventListener("click",async()=>{
+  claimErr.textContent="";
+  const pay=payout.value.trim();
+  if(!acct){claimErr.textContent="Connect your EVM wallet.";return;}
+  if(!svmAcct){claimErr.textContent="Connect your X1 wallet — the payout must be a wallet you can sign with.";return;}
+  if(pay!==svmAcct){claimErr.textContent="Payout must match your connected X1 wallet.";return;}
+  const nonce=Math.floor(Date.now()/1000);
+  const msg=`${BIND_TAG}\nowner: ${acct.toLowerCase()}\npayout: ${pay}\nchain: X1\nnonce: ${nonce}`;
+  try{
+    // 1) EVM wallet signs — proves the 0x is yours (register_owner secp256k1-recovers this).
+    const sig=window.__evm?await window.__evm.sign(msg,acct):await window.ethereum.request({method:"personal_sign",params:[msg,acct]});
+    // 2) X1 wallet signs the SAME message — proves you control the payout. REQUIRED.
+    let svmSig;
+    try{
+      const r=await svmProv.signMessage(new TextEncoder().encode(msg),"utf8");
+      svmSig=[...(r.signature||r)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    }catch(_){ claimErr.textContent="X1 signature rejected — both signatures are required to claim."; return; }
+    sigOut.style.display="";
+    sigOut.textContent=`✓ both wallets signed — hand to the attester (register_owner). One binding settles every rig under this 0x:\n\nowner:   ${acct.toLowerCase()}\npayout:  ${pay}\nnonce:   ${nonce}\neth_sig: ${sig}\nsvm_sig: ${svmSig}`;
+  }catch(e){claimErr.textContent="EVM signature rejected.";}
 });
 
-discoverWallets();
-setLive("idle");
+async function loadFinds(){
+  try{
+    const s=await rpc("getSignaturesForAddress",[CONFIG_PDA,{limit:6}]);
+    if(!s||!s.length){findsList.innerHTML='<li class="muted">no mints yet — be the genesis</li>';return;}
+    findsList.innerHTML=s.map(x=>`<li><span>${x.signature.slice(0,12)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleTimeString():"—"}</span></li>`).join("");
+  }catch(e){}
+}
+progId.textContent=PROGRAM.slice(0,8)+"…"; mintId.textContent=MINT.slice(0,8)+"…";
+loadEmission(); loadFinds(); setInterval(loadEmission,30000); setInterval(loadFinds,30000);
+</script>
 
-// allow ?addr=... deep link
-const q = new URLSearchParams(location.search).get("addr");
-if(q && isValidAddr(q)) startWatching(q, "watch-only");
+<!-- WalletConnect (EVM): any mobile/desktop wallet by QR/deep-link. Set PROJECT_ID
+     (free at cloud.reown.com); until then the EVM button uses injected window.ethereum. -->
+<script type="module">
+  const PROJECT_ID="YOUR_WALLETCONNECT_PROJECT_ID";
+  let wc=null; const configured=PROJECT_ID&&PROJECT_ID!=="YOUR_WALLETCONNECT_PROJECT_ID";
+  async function ensure(){
+    if(wc)return wc;
+    const {EthereumProvider}=await import("https://esm.sh/@walletconnect/ethereum-provider@2.17.2");
+    wc=await EthereumProvider.init({projectId:PROJECT_ID,chains:[1],optionalChains:[1],showQrModal:true,
+      methods:["personal_sign"],metadata:{name:"SOLPOW",description:"Proof-of-Work on X1",url:location.origin,icons:[]}});
+    return wc;
+  }
+  window.__evm={
+    async connect(){
+      if(configured){const p=await ensure();await p.connect();return p.accounts&&p.accounts[0];}
+      if(window.ethereum)return (await window.ethereum.request({method:"eth_requestAccounts"}))[0];
+      throw new Error("no EVM wallet");
+    },
+    async sign(msg,acct){
+      if(configured&&wc)return await wc.request({method:"personal_sign",params:[msg,acct]});
+      return await window.ethereum.request({method:"personal_sign",params:[msg,acct]});
+    },
+  };
 </script>
 </body>
 </html>

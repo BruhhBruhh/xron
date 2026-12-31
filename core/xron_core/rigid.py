@@ -35,7 +35,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 
 _B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 _ADDR_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
-BIND_TAG = "XRON rigID binding v1"
+BIND_TAG = "XRON owner binding v1"
 SUBMIT_TAG = "XRON-XRN-submit v1"
 
 
@@ -108,17 +108,20 @@ def rig_id(sk: Ed25519PrivateKey) -> str:
 
 # --- the two messages the on-chain program consumes --------------------------
 def binding_message(
-    rigid: str, owner_0x: str, payout: str, *, chain: str = "X1", nonce: int | None = None
+    owner_0x: str, payout: str, *, chain: str = "X1", nonce: int | None = None
 ) -> str:
     """Canonical text the OWNER signs once, with their 0x EVM wallet, on a
-    trusted machine, to authorize `rigID -> 0x` with XRN paid to `payout` (the
-    owner's X1/SVM address). EIP-191 personal_sign-friendly plain text. The rig
-    never sees the 0x key; it only shows this message.
+    trusted machine, to authorize `0x -> payout` (the owner's X1/SVM address).
+    EIP-191 personal_sign-friendly plain text. The rig never sees the 0x key; it
+    only shows this message.
 
-    This MUST match, byte for byte, what the on-chain `register_rig` rebuilds and
-    secp256k1-recovers (`onchain/programs/xrn/src/lib.rs`): tag, rigID, owner,
-    payout, chain, nonce — in that order. The `payout` line binds the payout
-    address inside the signed message, so it cannot be swapped by a relayer."""
+    Bound at the OWNER level, not per rig: every XENBLOCKS proof is salted by the
+    0x, so this ONE signature authorizes SOLPOW for every rig the owner runs.
+
+    This MUST match, byte for byte, what the on-chain `register_owner` rebuilds and
+    secp256k1-recovers (`onchain/programs/xrn/src/lib.rs`): tag, owner, payout,
+    chain, nonce — in that order. The `payout` line binds the payout address inside
+    the signed message, so it cannot be swapped by a relayer."""
     if not _ADDR_RE.match(owner_0x):
         raise ValueError(f"owner_0x '{owner_0x}' is not a 0x + 40-hex address")
     try:
@@ -129,7 +132,6 @@ def binding_message(
     nonce = int(time.time()) if nonce is None else nonce
     return (
         f"{BIND_TAG}\n"
-        f"rigID: {rigid}\n"
         f"owner: {owner_0x.lower()}\n"
         f"payout: {payout}\n"
         f"chain: {chain}\n"
@@ -187,17 +189,18 @@ def selftest() -> int:
     # binding message: lower-cases the 0x, carries the payout, rejects junk, deterministic
     owner = "0x1111111111111111111111111111111111111111"   # dummy EVM address (selftest only)
     payout = "11111111111111111111111111111111"             # dummy X1/SVM address (32-byte base58)
-    bm = binding_message(rid1, owner, payout, nonce=42)
+    bm = binding_message(owner, payout, nonce=42)
     assert "owner: 0x1111111111111111111111111111111111111111" in bm
     assert f"payout: {payout}" in bm, "payout line missing from binding message"
-    assert binding_message(rid1, owner, payout, nonce=42) == bm, "binding message not deterministic"
+    assert "rigID:" not in bm, "owner binding must not carry a rigID line"
+    assert binding_message(owner, payout, nonce=42) == bm, "binding message not deterministic"
     try:
-        binding_message(rid1, "not-an-address", payout)
+        binding_message("not-an-address", payout)
         raise AssertionError("bad address accepted")
     except ValueError:
         pass
     try:
-        binding_message(rid1, owner, "not-a-valid-pubkey")
+        binding_message(owner, "not-a-valid-pubkey")
         raise AssertionError("bad payout accepted")
     except ValueError:
         pass
@@ -231,7 +234,7 @@ def main(argv=None) -> int:
                   file=sys.stderr)
             return 2
         print("\n--- sign this EXACTLY in your 0x wallet (trusted machine), then register it ---")
-        print(binding_message(rid, args.owner, args.payout, nonce=args.nonce))
+        print(binding_message(args.owner, args.payout, nonce=args.nonce))
     return 0
 
 

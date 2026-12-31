@@ -94,7 +94,7 @@ class PulseEmitter:
         message and must be the owner's choice, not guessed by the rig."""
         if not self.payout:
             return None
-        return rigid.binding_message(self.rigid, self.owner, self.payout, nonce=nonce)
+        return rigid.binding_message(self.owner, self.payout, nonce=nonce)
 
     def _emit(self, kind: str, fields: dict, work: str | None = None) -> dict:
         nonce = self._next_nonce()
