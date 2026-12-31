@@ -150,6 +150,20 @@
   /* connected wallet chips are interactive (switch / disconnect) */
   .tag.live{cursor:pointer;border-bottom:1px dotted var(--mint-border)}
   .tag.live:hover{color:var(--ink)}
+  /* claim: sequential stepper — one action lit at a time */
+  .csteps{list-style:none;margin:32px 0 0;padding:0}
+  .step{display:flex;gap:18px;padding:24px 0;border-top:1px solid var(--line);opacity:.42;transition:opacity .2s}
+  .step:first-child{border-top:0}
+  .step.on,.step.done{opacity:1}
+  .cnum{flex:0 0 auto;width:30px;height:30px;border:1px solid var(--line);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;color:var(--grey)}
+  .step.on .cnum{border-color:var(--green);color:var(--green-ink)}
+  .step.done .cnum{border-color:var(--mint-border);background:var(--mint-bg);font-size:0}
+  .step.done .cnum::after{content:"✓";font-size:14px;color:var(--green-ink)}
+  .cbody{flex:1;min-width:0}
+  .ct{font-size:15px;font-weight:500}
+  .cm{font-size:13px;color:var(--grey);margin:4px 0 0;line-height:1.5}
+  .crow{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}
+
   /* claimed: binding payload tucked behind a toggle */
   .binding{margin-top:30px}
   .binding summary{cursor:pointer;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--grey);list-style:none}
@@ -372,15 +386,34 @@
   <div class="view" id="view-claim">
     <div class="block" id="claimForm">
       <p class="label">Claim your rigs</p>
-      <p class="lead">Mine first, sign once to claim. You prove you own <span class="g">both</span> addresses — the <span class="g">EVM wallet</span> that salts your proofs and the <span class="g">X1 wallet</span> that gets paid — by signing one binding with each. Nothing is sent; the twin signatures bind owner&nbsp;→&nbsp;payout, so SOLPOW only ever settles to a wallet you control. <span class="g">One binding covers every rig you run under that address</span> — one rig or a hundred.</p>
-      <div class="wallets">
-        <button class="btn" id="connectBtn">Connect EVM wallet</button>
-        <span class="tag" id="acctChip" style="display:none"></span>
-        <button class="btn ghost" id="connectSvmBtn">Connect X1 wallet</button>
-        <span class="tag" id="svmChip" style="display:none"></span>
-      </div>
-      <div class="field"><label>Payout — your connected X1 wallet</label><input id="payout" placeholder="connect your X1 wallet above" /></div>
-      <button class="btn" id="signBtn" disabled>Sign with both wallets</button>
+      <p class="lead">Two signatures prove you own both wallets — the <span class="g">0x you mine to</span> and the <span class="g">X1 wallet that gets paid</span>. Nothing is sent, nothing is stored, and one claim covers every rig under that address.</p>
+      <ol class="csteps">
+        <li class="step on" id="st1">
+          <div class="cnum">1</div>
+          <div class="cbody">
+            <div class="ct">Connect your mining wallet</div>
+            <div class="cm">The EVM (0x) address your rigs mine to.</div>
+            <div class="crow"><button class="btn" id="connectBtn">Connect EVM wallet</button><span class="tag" id="acctChip" style="display:none"></span></div>
+          </div>
+        </li>
+        <li class="step" id="st2">
+          <div class="cnum">2</div>
+          <div class="cbody">
+            <div class="ct">Connect your payout wallet</div>
+            <div class="cm">The X1 wallet SOLPOW settles to — this becomes your payout.</div>
+            <div class="crow"><button class="btn ghost" id="connectSvmBtn">Connect X1 wallet</button><span class="tag" id="svmChip" style="display:none"></span></div>
+          </div>
+        </li>
+        <li class="step" id="st3">
+          <div class="cnum">3</div>
+          <div class="cbody">
+            <div class="ct">Sign to claim</div>
+            <div class="cm">One message, signed in each wallet — binds owner&nbsp;→&nbsp;payout.</div>
+            <div class="crow"><button class="btn" id="signBtn" disabled>Sign to claim</button></div>
+          </div>
+        </li>
+      </ol>
+      <input id="payout" type="hidden" />
       <div class="err" id="claimErr"></div>
     </div>
     <div class="block" id="claimDone" style="display:none">
@@ -586,10 +619,17 @@ const shortEvm=a=>"◆ 0x"+a.slice(2,6)+"…"+a.slice(-4);
 const shortSvm=a=>"◎ "+a.slice(0,4)+"…"+a.slice(-4);
 function updateSign(){ signBtn.disabled=!(acct&&svmAcct); }   // both wallets required to claim
 
+function renderSteps(){   // light one step at a time: connect EVM → connect X1 → sign
+  if(typeof st1==="undefined"||!st1)return;
+  const e=!!acct, s=!!svmAcct;
+  st1.className="step "+(e?"done":"on");
+  st2.className="step "+(s?"done":(e?"on":""));
+  st3.className="step "+((e&&s)?"on":"");
+}
 function renderEvm(){
   if(acct){ acctChip.textContent=shortEvm(acct); acctChip.title="Click to switch account"; acctChip.classList.add("live"); acctChip.style.display=""; connectBtn.style.display="none"; }
   else{ acctChip.style.display="none"; acctChip.classList.remove("live"); connectBtn.style.display=""; }
-  updateSign();
+  renderSteps(); updateSign();
 }
 function renderSvm(){
   const on=!!svmAcct;
@@ -600,7 +640,7 @@ function renderSvm(){
   if(typeof mineChip!=="undefined"&&mineChip&&mineConnect){
     if(on){ mineChip.textContent=shortSvm(svmAcct); mineChip.title="Click to disconnect"; mineChip.classList.add("live"); mineChip.style.display=""; mineConnect.style.display="none"; }
     else{ mineChip.style.display="none"; mineChip.classList.remove("live"); mineConnect.style.display=""; } }
-  updateSign();
+  renderSteps(); updateSign();
 }
 
 function wireEvm(p){
