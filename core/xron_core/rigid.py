@@ -85,14 +85,19 @@ def load_or_create(path: str | None = None) -> Ed25519PrivateKey:
     path = path or default_key_path()
     if os.path.exists(path):
         with open(path, "rb") as f:
-            seed = f.read().strip()
-        # accept raw-32 or hex-64 on disk
-        if len(seed) == 64:
+            data = f.read()
+        s = data.strip()
+        # A hex-64 file (optionally with trailing whitespace) decodes to the
+        # 32-byte seed. Otherwise the file IS the raw 32-byte key — never .strip()
+        # it: a raw ed25519 key can begin or end with an ASCII-whitespace byte
+        # (0x09/0x0a/0x0d/0x20/0x0b/0x0c), and stripping truncated it below 32,
+        # raising "An Ed25519 private key is 32 bytes long" on ~5% of keys.
+        if len(s) == 64:
             try:
-                seed = bytes.fromhex(seed.decode())
+                return Ed25519PrivateKey.from_private_bytes(bytes.fromhex(s.decode())[:32])
             except ValueError:
                 pass
-        return Ed25519PrivateKey.from_private_bytes(seed[:32])
+        return Ed25519PrivateKey.from_private_bytes(data[:32])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     sk = Ed25519PrivateKey.generate()
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
