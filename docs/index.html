@@ -425,7 +425,7 @@ async function lookupStats(a){
     const res=await rpc("getTokenAccountsByOwner",[addr,{mint:MINT},{encoding:"jsonParsed"}]);
     const accs=(res&&res.value)||[]; let bal=0, ata=null;
     if(accs.length){const info=accs[0].account.data.parsed.info; bal=Number(info.tokenAmount.uiAmount||0); ata=accs[0].pubkey;}
-    statBal.innerHTML=fmt(bal)+'<small>SOLPOW</small>';
+    statBal.innerHTML=(bal>=1e4?fmt(bal):bal.toLocaleString(undefined,{maximumFractionDigits:3}))+'<small>SOLPOW</small>';
     statShare.innerHTML=(MINTED_TOTAL>0?(bal/MINTED_TOTAL*100):0).toFixed(2)+'<small>%</small>';
     statAta.textContent=ata?ata.slice(0,8)+"…"+ata.slice(-6):"none yet";
     statOut.style.display="";
