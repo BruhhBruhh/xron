@@ -80,5 +80,10 @@ RUN bash gpu/fetch_argon2.sh "$XRON_ARGON2_VENDOR"
 RUN mkdir -p /opt/xron/cache
 VOLUME /opt/xron/cache
 
+# SOLPOW rigid pull transport: the entrypoint serves the read-only pulse feed on
+# this port when PULSE_PORT is set, so the trusted attester box can pull it.
+# Declared so cloud hosts (vast.ai) will map it.
+EXPOSE 8737
+
 WORKDIR /opt/xron
 ENTRYPOINT ["/opt/xron/entrypoint.sh"]
