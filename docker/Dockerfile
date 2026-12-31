@@ -31,7 +31,7 @@ RUN apt-get update -y && \
         git cmake build-essential curl ca-certificates \
         python3 python3-pip \
         ocl-icd-opencl-dev opencl-headers && \
-    pip3 install --no-cache-dir argon2-cffi passlib && \
+    pip3 install --no-cache-dir argon2-cffi passlib cryptography && \
     rm -rf /var/lib/apt/lists/*
 
 # --- the miner only: the MIT core (no aggregator/ops/mcp/market/model) + the
