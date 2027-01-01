@@ -314,11 +314,6 @@
       </div>
       <p class="ideafoot mono">one argon2 proof → XNM + Supers + SOLPOW</p>
     </div>
-    <div class="idea">
-      <p class="label">The biggest bag is the floor</p>
-      <p class="ideatext">Emission front-loads hard — day one pays <span class="g">~3× day 182</span>, and 86.7% of supply is gone in six months. Mine from genesis and you build a stack nobody showing up later can touch. Normally that's the whale you'd run from. Here it's <span class="g">locked into the pools as the floor</span> everyone trades on — protocol-owned liquidity that only gets deeper as mining feeds it. The biggest bag can't dump on you. It is the bottom.</p>
-      <p class="ideafoot mono">genesis stack → locked liquidity → a floor that only grows</p>
-    </div>
   </div>
 
   <!-- MY MINTS -->
@@ -364,22 +359,24 @@
         </div>
       </div>
     </div>
+    <div class="block">
+      <p class="label">XENBLOCKS argon · network</p>
+      <p class="lead">The shared argon2 layer every SOLPOW rig mines on — difficulty and the crowd you're up against, live across the whole network.</p>
+      <div class="rows">
+        <div class="row"><span class="k">Argon2 difficulty<span class="info" tabindex="0">i<span class="tip">The argon2 <b>memory_cost</b> every XENBLOCKS miner faces. The network raises it as hashpower joins, to hold a steady block rate — a live gauge of how crowded mining is.</span></span></span><span class="v" id="liveDiff">—<small>memory_cost</small></span></div>
+        <div class="row"><span class="k">Active miners<span class="info" tabindex="0">i<span class="tip">Distinct XENBLOCKS addresses that mined a block in the last 24h — the size of the whole argon2 network SOLPOW rides on.</span></span></span><span class="v" id="liveXMiners">—<small>24h · network</small></span></div>
+        <div class="row"><span class="k">Reward weight<span class="info" tabindex="0">i<span class="tip">How much each proof is worth: <b>w = difficulty ÷ 100,000</b>. Higher difficulty → a heavier SOLPOW reward per block.</span></span></span><span class="v" id="liveWd">—<small>D ÷ 100k</small></span></div>
+      </div>
+    </div>
   </div>
 
   <!-- NETWORK (fleet + emission) -->
   <div class="view" id="view-network">
     <div class="block">
       <p class="label"><span class="pdot" id="liveDot"></span>SOLPOW network · live</p>
-      <p class="lead">The XENBLOCKS argon2 layer SOLPOW mines on, and the live fleet riding it. Totals only — no per-miner feed, no addresses, nothing that could touch funds.</p>
+      <p class="lead">The live SOLPOW fleet riding the XENBLOCKS argon2 layer, and the emission it's minting into. Totals only — no per-miner feed, no addresses, nothing that could touch funds.</p>
 
-      <p class="label" style="margin:34px 0 14px">XENBLOCKS argon2</p>
-      <div class="rows">
-        <div class="row"><span class="k">Argon2 difficulty<span class="info" tabindex="0">i<span class="tip">The argon2 <b>memory_cost</b> every XENBLOCKS miner faces. The network raises it as hashpower joins, to hold a steady block rate — a live gauge of how crowded mining is.</span></span></span><span class="v" id="liveDiff">—<small>memory_cost</small></span></div>
-        <div class="row"><span class="k">Active miners<span class="info" tabindex="0">i<span class="tip">Distinct XENBLOCKS addresses that mined a block in the last 24h — the size of the whole argon2 network SOLPOW rides on.</span></span></span><span class="v" id="liveXMiners">—<small>24h · network</small></span></div>
-        <div class="row"><span class="k">Reward weight<span class="info" tabindex="0">i<span class="tip">How much each proof is worth: <b>w = difficulty ÷ 100,000</b>. Higher difficulty → a heavier SOLPOW reward per block.</span></span></span><span class="v" id="liveWd">—<small>D ÷ 100k</small></span></div>
-      </div>
-
-      <p class="label" style="margin:44px 0 14px">SOLPOW fleet</p>
+      <p class="label" style="margin:34px 0 14px">SOLPOW fleet</p>
       <div class="rows">
         <div class="row"><span class="k">Hashrate<span class="info" tabindex="0">i<span class="tip">Combined argon2 hashes per second across every live SOLPOW rig right now.</span></span></span><span class="v" id="liveHps">—<small>H/s</small></span></div>
         <div class="row"><span class="k">Active rigs<span class="info" tabindex="0">i<span class="tip">SOLPOW rigs that sent a heartbeat in the last few minutes.</span></span></span><span class="v" id="liveRigs">—</span></div>
