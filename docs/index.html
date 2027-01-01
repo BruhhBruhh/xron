@@ -428,7 +428,7 @@
         <a class="btn" href="#mints">View my full dashboard</a>
         <button class="btn ghost" id="claimAgain">Claim another wallet</button>
       </div>
-      <details class="binding"><summary>Binding payload — for the attester</summary><pre class="sig" id="sigOut"></pre></details>
+      <details class="binding" id="bindingBox"><summary>Binding payload — for the attester</summary><pre class="sig" id="sigOut"></pre></details>
     </div>
   </div>
 
@@ -545,6 +545,7 @@ async function loadLive(){
     liveDot.classList.toggle("on",fresh);
     var _hh=document.getElementById('hHps'); if(_hh)_hh.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
     if(mineOut&&mineOut.style.display!=="none")paintMineLive();
+    if(CLAIMED_PAYOUT&&claimDone&&claimDone.style.display!=="none")showClaimedStats(CLAIMED_PAYOUT);
   }catch(e){ liveAge.textContent="live stats unavailable"; liveDot.classList.remove("on"); }
 }
 
@@ -709,11 +710,7 @@ signBtn.addEventListener("click",async()=>{
     }catch(_){ claimErr.textContent="X1 signature rejected — both signatures are required to claim."; return; }
     // claimed ✓ — swap the sign form out for the owner's live SOLPOW stats
     sigOut.textContent=`register_owner — hand to the attester:\n\nowner:   ${acct.toLowerCase()}\npayout:  ${pay}\nnonce:   ${nonce}\neth_sig: ${sig}\nsvm_sig: ${svmSig}`;
-    cOwner.textContent=acct.slice(0,6)+"…"+acct.slice(-4);
-    cPayout.textContent=pay.slice(0,4)+"…"+pay.slice(-4);
-    claimForm.style.display="none"; claimDone.style.display="";
-    try{ mineAddr.value=pay; lookupMine(pay); }catch(_){}   // pre-load the full dashboard too
-    showClaimedStats(pay);
+    enterClaimed(acct.toLowerCase(), pay, true);   // remember the claim so a return visit skips the form
   }catch(e){claimErr.textContent="EVM signature rejected.";}
 });
 async function showClaimedStats(addr){
@@ -727,7 +724,20 @@ async function showClaimedStats(addr){
     cBal.innerHTML=(bal>=1e4?fmt(bal):bal.toLocaleString(undefined,{maximumFractionDigits:3}))+"<small>SOLPOW</small>";
   }catch(_){ cBal.textContent="unavailable"; }
 }
+let CLAIMED_PAYOUT=null;
+function enterClaimed(owner,payout,save){   // show the Claimed stats view instead of the sign form
+  CLAIMED_PAYOUT=payout;
+  cOwner.textContent=owner.slice(0,6)+"…"+owner.slice(-4);
+  cPayout.textContent=payout.slice(0,4)+"…"+payout.slice(-4);
+  claimForm.style.display="none"; claimDone.style.display="";
+  if(typeof bindingBox!=="undefined"&&bindingBox) bindingBox.style.display = save ? "" : "none";  // no fresh signature on restore
+  try{ mineAddr.value=payout; lookupMine(payout); }catch(_){}
+  showClaimedStats(payout);
+  if(save){ try{ localStorage.setItem("spow-claim",JSON.stringify({owner:owner,payout:payout})); }catch(_){} }
+}
 claimAgain.addEventListener("click",()=>{ claimDone.style.display="none"; claimForm.style.display=""; });
+// returning visitor who already claimed → show their stats, not the sign form again
+(function(){ try{ const c=JSON.parse(localStorage.getItem("spow-claim")||"null"); if(c&&c.owner&&c.payout) enterClaimed(c.owner,c.payout,false); }catch(_){} })();
 
 progId.textContent=PROGRAM.slice(0,8)+"…"; mintId.textContent=MINT.slice(0,8)+"…";
 
