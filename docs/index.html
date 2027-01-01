@@ -221,6 +221,19 @@
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
   footer{max-width:860px;margin:0 auto;padding:46px 28px 70px;font-family:var(--mono);
     font-size:11.5px;color:var(--faint);line-height:1.9}
+  .row .k{display:inline-flex;align-items:center}
+  .info{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;
+    border:1px solid var(--faint);border-radius:50%;font-size:9px;font-style:normal;line-height:1;
+    color:var(--grey);margin-left:6px;cursor:help;position:relative;vertical-align:middle;
+    outline:none;user-select:none;font-family:var(--mono);flex:none}
+  .info:hover,.info:focus{border-color:var(--green-ink);color:var(--green-ink)}
+  .info .tip{position:absolute;left:50%;bottom:150%;transform:translateX(-50%);
+    width:min(230px,66vw);background:var(--bg);border:1px solid var(--line);border-radius:9px;
+    padding:9px 11px;font-size:11.5px;line-height:1.5;letter-spacing:.01em;color:var(--ink);
+    text-align:left;font-family:var(--sans);font-weight:400;opacity:0;visibility:hidden;
+    transition:opacity .12s;z-index:30;box-shadow:0 8px 28px rgba(0,0,0,.45);pointer-events:none}
+  .info .tip b{color:var(--green-ink);font-weight:600}
+  .info:hover .tip,.info:focus .tip,.info.open .tip{opacity:1;visibility:visible}
 </style>
 <script>
   // theme: respect saved choice first paint (no flash), else system preference
@@ -326,28 +339,30 @@
 
       <p class="label" style="margin:34px 0 14px">XENBLOCKS argon2</p>
       <div class="rows">
-        <div class="row"><span class="k">Argon2 difficulty</span><span class="v" id="liveDiff">—<small>memory_cost</small></span></div>
-        <div class="row"><span class="k">Reward weight</span><span class="v" id="liveWd">—<small>D ÷ 100k</small></span></div>
+        <div class="row"><span class="k">Argon2 difficulty<span class="info" tabindex="0">i<span class="tip">The argon2 <b>memory_cost</b> every XENBLOCKS miner faces. The network raises it as hashpower joins, to hold a steady block rate — a live gauge of how crowded mining is.</span></span></span><span class="v" id="liveDiff">—<small>memory_cost</small></span></div>
+        <div class="row"><span class="k">Active miners<span class="info" tabindex="0">i<span class="tip">Distinct XENBLOCKS addresses that mined a block in the last 24h — the size of the whole argon2 network SOLPOW rides on.</span></span></span><span class="v" id="liveXMiners">—<small>24h · network</small></span></div>
+        <div class="row"><span class="k">Reward weight<span class="info" tabindex="0">i<span class="tip">How much each proof is worth: <b>w = difficulty ÷ 100,000</b>. Higher difficulty → a heavier SOLPOW reward per block.</span></span></span><span class="v" id="liveWd">—<small>D ÷ 100k</small></span></div>
       </div>
 
       <p class="label" style="margin:44px 0 14px">SOLPOW fleet</p>
       <div class="rows">
-        <div class="row"><span class="k">Hashrate</span><span class="v" id="liveHps">—<small>H/s</small></span></div>
-        <div class="row"><span class="k">Active rigs</span><span class="v" id="liveRigs">—</span></div>
-        <div class="row"><span class="k">Miners</span><span class="v" id="liveOwners">—</span></div>
-        <div class="row"><span class="k">XEN11 → SPOW</span><span class="v" id="liveXen">—<small>blocks</small></span></div>
-        <div class="row"><span class="k">Hashes tried</span><span class="v" id="liveAtt">—</span></div>
+        <div class="row"><span class="k">Hashrate<span class="info" tabindex="0">i<span class="tip">Combined argon2 hashes per second across every live SOLPOW rig right now.</span></span></span><span class="v" id="liveHps">—<small>H/s</small></span></div>
+        <div class="row"><span class="k">Active rigs<span class="info" tabindex="0">i<span class="tip">SOLPOW rigs that sent a heartbeat in the last few minutes.</span></span></span><span class="v" id="liveRigs">—</span></div>
+        <div class="row"><span class="k">Miners<span class="info" tabindex="0">i<span class="tip">Distinct payout wallets mining SOLPOW. One person can run many rigs, so this starts small and climbs as others join.</span></span></span><span class="v" id="liveOwners">—</span></div>
+        <div class="row"><span class="k">XEN11 → SPOW<span class="info" tabindex="0">i<span class="tip">XEN11 blocks found (normal + super). Each carries an argon2 proof and mints SOLPOW. XUNI blocks don't mint and aren't counted.</span></span></span><span class="v" id="liveXen">—<small>blocks</small></span></div>
+        <div class="row"><span class="k">Hashes tried<span class="info" tabindex="0">i<span class="tip">Total argon2 attempts the fleet has made — the raw work behind the blocks.</span></span></span><span class="v" id="liveAtt">—</span></div>
       </div>
       <p class="muted mono" id="liveAge" style="font-size:11.5px;margin-top:24px">connecting…</p>
     </div>
     <div class="block">
       <p class="label"><span class="dot" id="dot2"></span>Emission</p>
       <div class="rows">
-        <div class="row"><span class="k">Minted</span><span class="v" id="minted">—</span></div>
-        <div class="row"><span class="k">Max supply</span><span class="v">4.02M<small>SOLPOW</small></span></div>
-        <div class="row"><span class="k">Of ceiling</span><span class="v" id="pctCeil">—</span></div>
-        <div class="row"><span class="k">Day</span><span class="v" id="dayNo">—<small>/ 1460</small></span></div>
-        <div class="row"><span class="k">Today's rate</span><span class="v" id="rate">—<small>/day</small></span></div>
+        <div class="row"><span class="k">Minted<span class="info" tabindex="0">i<span class="tip">SOLPOW minted so far, read on-chain from the program.</span></span></span><span class="v" id="minted">—</span></div>
+        <div class="row"><span class="k">Holders<span class="info" tabindex="0">i<span class="tip">Wallets holding a non-zero SOLPOW balance on X1.</span></span></span><span class="v" id="liveHolders">—<small>SOLPOW</small></span></div>
+        <div class="row"><span class="k">Max supply<span class="info" tabindex="0">i<span class="tip">The hard cap: 4.02M SOLPOW, ever. Nothing can mint beyond it.</span></span></span><span class="v">4.02M<small>SOLPOW</small></span></div>
+        <div class="row"><span class="k">Of ceiling<span class="info" tabindex="0">i<span class="tip">How much of the emission schedule's allowance to date has actually been minted.</span></span></span><span class="v" id="pctCeil">—</span></div>
+        <div class="row"><span class="k">Day<span class="info" tabindex="0">i<span class="tip">Days since launch, of the 1460-day (4-year) emission schedule.</span></span></span><span class="v" id="dayNo">—<small>/ 1460</small></span></div>
+        <div class="row"><span class="k">Today's rate<span class="info" tabindex="0">i<span class="tip">SOLPOW the schedule emits today. Front-loaded — day 0 emitted roughly 3× day 182.</span></span></span><span class="v" id="rate">—<small>/day</small></span></div>
       </div>
       <svg class="spark" id="spark" viewBox="0 0 1000 60" preserveAspectRatio="none"></svg>
       <p class="label" style="margin:56px 0 24px">Recent mints</p>
@@ -533,7 +548,8 @@ const minted_el=document.getElementById("minted"),pctCeil=document.getElementByI
 const liveHps=document.getElementById("liveHps"),liveRigs=document.getElementById("liveRigs"),
   liveOwners=document.getElementById("liveOwners"),liveXen=document.getElementById("liveXen"),
   liveAtt=document.getElementById("liveAtt"),liveDiff=document.getElementById("liveDiff"),
-  liveWd=document.getElementById("liveWd"),liveAge=document.getElementById("liveAge"),
+  liveWd=document.getElementById("liveWd"),liveXMiners=document.getElementById("liveXMiners"),
+  liveHolders=document.getElementById("liveHolders"),liveAge=document.getElementById("liveAge"),
   liveDot=document.getElementById("liveDot");
 async function loadLive(){
   try{
@@ -548,6 +564,8 @@ async function loadLive(){
     const D=s.difficulty||0;
     liveDiff.innerHTML=(D?D.toLocaleString():'—')+'<small>memory_cost</small>';
     liveWd.innerHTML=(D?(D/100000).toFixed(2):'—')+'<small>D ÷ 100k</small>';
+    liveXMiners.innerHTML=(s.xnetMiners!=null?s.xnetMiners.toLocaleString():'—')+'<small>24h · network</small>';
+    liveHolders.innerHTML=(s.holders!=null?s.holders.toLocaleString():'—')+'<small>SOLPOW</small>';
     liveAge.textContent=fresh?("updated "+ago(age)):((s.rigs||s.hps)?("last seen "+ago(age)):"no rigs mining right now");
     liveDot.classList.toggle("on",fresh);
     var _hh=document.getElementById('hHps'); if(_hh)_hh.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
@@ -771,6 +789,13 @@ routeFromHash();
 
 loadEmission(); loadFinds(); loadLive();
 setInterval(loadEmission,30000); setInterval(loadFinds,30000); setInterval(loadLive,120000);
+
+// info tooltips: tap to toggle (mobile-friendly), outside-tap closes; :hover/:focus cover desktop
+document.addEventListener("click",function(e){
+  const i=e.target.closest(".info");
+  document.querySelectorAll(".info.open").forEach(x=>{ if(x!==i) x.classList.remove("open"); });
+  if(i){ i.classList.toggle("open"); e.preventDefault(); e.stopPropagation(); }
+});
 </script>
 
 <!-- WalletConnect (EVM): any mobile/desktop wallet by QR/deep-link. Set PROJECT_ID
