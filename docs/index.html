@@ -302,8 +302,7 @@
           <div class="rows">
             <div class="row"><span class="k">Your hashrate</span><span class="v" id="mHps">—<small>H/s</small></span></div>
             <div class="row"><span class="k">Your active rigs</span><span class="v" id="mRigs">—</span></div>
-            <div class="row"><span class="k">XEN11 found</span><span class="v" id="mXen">—<small>mint SPOW</small></span></div>
-            <div class="row"><span class="k">XUNI found</span><span class="v" id="mXuni">—<small>excluded</small></span></div>
+            <div class="row"><span class="k">XEN11 → SPOW</span><span class="v" id="mXen">—<small>blocks</small></span></div>
           </div>
           <p class="muted mono" id="mLiveAge" style="font-size:11.5px;margin-top:16px"></p>
           <p class="sub" style="margin:46px 0 4px">Settled — on-chain</p>
@@ -322,19 +321,24 @@
   <!-- NETWORK (fleet + emission) -->
   <div class="view" id="view-network">
     <div class="block">
-      <p class="label"><span class="pdot" id="liveDot"></span>Global · SOLPOW fleet</p>
-      <p class="lead">Every rig pointed at SOLPOW, right now — aggregated fleet totals, read live. No per-miner feed, no addresses, nothing that could move funds.</p>
+      <p class="label"><span class="pdot" id="liveDot"></span>SOLPOW network · live</p>
+      <p class="lead">The shared XENBLOCKS argon2 layer SOLPOW mines on, and the live fleet riding it. Aggregated totals only — no per-miner feed, no addresses, nothing that could move funds.</p>
+
+      <p class="label" style="margin:34px 0 14px">XENBLOCKS argon2</p>
+      <div class="rows">
+        <div class="row"><span class="k">Argon2 difficulty</span><span class="v" id="liveDiff">—<small>memory_cost</small></span></div>
+        <div class="row"><span class="k">Reward weight</span><span class="v" id="liveWd">—<small>D ÷ 100k</small></span></div>
+      </div>
+
+      <p class="label" style="margin:44px 0 14px">SOLPOW fleet</p>
       <div class="rows">
         <div class="row"><span class="k">Hashrate</span><span class="v" id="liveHps">—<small>H/s</small></span></div>
         <div class="row"><span class="k">Active rigs</span><span class="v" id="liveRigs">—</span></div>
         <div class="row"><span class="k">Miners</span><span class="v" id="liveOwners">—</span></div>
-        <div class="row"><span class="k">XEN11 found</span><span class="v" id="liveXen">—<small>mint SPOW</small></span></div>
-        <div class="row"><span class="k">XUNI found</span><span class="v" id="liveXuni">—<small>excluded</small></span></div>
+        <div class="row"><span class="k">XEN11 → SPOW</span><span class="v" id="liveXen">—<small>blocks</small></span></div>
         <div class="row"><span class="k">Hashes tried</span><span class="v" id="liveAtt">—</span></div>
       </div>
       <p class="muted mono" id="liveAge" style="font-size:11.5px;margin-top:24px">connecting…</p>
-      <p class="label" style="margin:56px 0 16px">XENBLOCKS network</p>
-      <p class="muted" style="font-size:13.5px;line-height:1.6;max-width:560px">Network-wide XENBLOCKS / XNM context — total supply, difficulty, and network hashrate the SOLPOW work rides on — lands here next. <span style="color:var(--green-ink)">Coming soon.</span></p>
     </div>
     <div class="block">
       <p class="label"><span class="dot" id="dot2"></span>Emission</p>
@@ -528,8 +532,9 @@ const minted_el=document.getElementById("minted"),pctCeil=document.getElementByI
 // ---- Global fleet (public aggregates, pushed to the `stats` branch, read via GitHub API)
 const liveHps=document.getElementById("liveHps"),liveRigs=document.getElementById("liveRigs"),
   liveOwners=document.getElementById("liveOwners"),liveXen=document.getElementById("liveXen"),
-  liveXuni=document.getElementById("liveXuni"),liveAtt=document.getElementById("liveAtt"),
-  liveAge=document.getElementById("liveAge"),liveDot=document.getElementById("liveDot");
+  liveAtt=document.getElementById("liveAtt"),liveDiff=document.getElementById("liveDiff"),
+  liveWd=document.getElementById("liveWd"),liveAge=document.getElementById("liveAge"),
+  liveDot=document.getElementById("liveDot");
 async function loadLive(){
   try{
     const r=await fetch(STATS_API,{headers:{Accept:"application/vnd.github.raw+json"},cache:"no-store"});
@@ -538,9 +543,11 @@ async function loadLive(){
     liveHps.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
     liveRigs.textContent=s.rigs||0;
     liveOwners.textContent=s.owners||0;
-    liveXen.innerHTML=(s.xen11||0)+'<small>mint SPOW</small>';
-    liveXuni.innerHTML=(s.xuni||0)+'<small>excluded</small>';
+    liveXen.innerHTML=(s.xen11||0)+'<small>blocks</small>';
     liveAtt.textContent=(s.attempts||0).toLocaleString();
+    const D=s.difficulty||0;
+    liveDiff.innerHTML=(D?D.toLocaleString():'—')+'<small>memory_cost</small>';
+    liveWd.innerHTML=(D?(D/100000).toFixed(2):'—')+'<small>D ÷ 100k</small>';
     liveAge.textContent=fresh?("updated "+ago(age)):((s.rigs||s.hps)?("last seen "+ago(age)):"no rigs mining right now");
     liveDot.classList.toggle("on",fresh);
     var _hh=document.getElementById('hHps'); if(_hh)_hh.innerHTML=(s.hps||0).toLocaleString()+'<small>H/s</small>';
@@ -562,7 +569,7 @@ const mineAddr=document.getElementById("mineAddr"),mineBtn=document.getElementBy
   mineErr=document.getElementById("mineErr"),mineOut=document.getElementById("mineOut"),
   mineConnect=document.getElementById("mineConnect"),mineChip=document.getElementById("mineChip"),
   mineDot=document.getElementById("mineDot"),mHps=document.getElementById("mHps"),mRigs=document.getElementById("mRigs"),
-  mXen=document.getElementById("mXen"),mXuni=document.getElementById("mXuni"),mLiveAge=document.getElementById("mLiveAge"),
+  mXen=document.getElementById("mXen"),mLiveAge=document.getElementById("mLiveAge"),
   mBal=document.getElementById("mBal"),mShare=document.getElementById("mShare"),mAta=document.getElementById("mAta"),
   mFinds=document.getElementById("mFinds");
 function findMine(addr){
@@ -577,8 +584,7 @@ function paintMineLive(){
     const age=LAST_STATS?Date.now()/1000-(LAST_STATS.updated||0):999, fresh=age<300&&(e.rigs||0)>0;
     mHps.innerHTML=(e.hps||0).toLocaleString()+'<small>H/s</small>';
     mRigs.textContent=e.rigs||0;
-    mXen.innerHTML=(e.xen11||0)+'<small>mint SPOW</small>';
-    mXuni.innerHTML=(e.xuni||0)+'<small>excluded</small>';
+    mXen.innerHTML=(e.xen11||0)+'<small>blocks</small>';
     mLiveAge.textContent=fresh?("live · updated "+ago(age)):((e.rigs||e.hps)?("last seen "+ago(age)):"no rigs mining under this wallet right now");
     mineDot.classList.toggle("on",fresh);
   }else{
