@@ -12,7 +12,7 @@
 #
 # Env knobs (all optional except WALLET_ADDR):
 #   WALLET_ADDR   0x… EVM address that gets credited          (REQUIRED)
-#   DRY_RUN       1 = hash but DO NOT submit XNM blocks        (default 0; 1 in rigid)
+#   DRY_RUN       1 = hash but DO NOT submit XNM blocks        (default 0 — always submits; set 1 for SOLPOW-only)
 #   MINE_SECONDS  run time; 0 = run until the container stops  (default 0)
 #   MODE          scan (C-side keygen, fastest) | gpu          (default gpu)
 #   BATCH         GPU batch size                               (default 384)
@@ -45,9 +45,11 @@ DEPTH="${DEPTH:-3}"
 WORKER_BASE="${WORKER_BASE:-0}"
 RIGID="${XRON_RIGID:-0}"
 PAYOUT="${XRON_PAYOUT:-}"
-# XNM /verify submission: live by default, but OFF by default in SOLPOW rigid
-# mode (SOLPOW settles from the pulse feed via the attester, not /verify).
-DRY_RUN="${DRY_RUN:-$([ "$RIGID" = "1" ] && echo 1 || echo 0)}"
+# XNM /verify submission: LIVE by default, rigid or not. An XNM miner who points
+# rigs at xron keeps every block on the XENBLOCKS leaderboard AND mints SOLPOW
+# from the same work — switching costs them nothing. Opt out with DRY_RUN=1 only
+# if you deliberately want SOLPOW-only and no XNM credit.
+DRY_RUN="${DRY_RUN:-0}"
 FEED="$CACHE/pulse.jsonl"
 export FEED
 
