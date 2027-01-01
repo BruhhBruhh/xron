@@ -6,7 +6,7 @@
 <title>SOLPOW</title>
 <link rel="icon" type="image/png" href="solpow.png" />
 <meta property="og:title" content="SOLPOW" />
-<meta property="og:description" content="Proof-of-work on X1, minted from genuine XENBLOCKS argon2 work. Mine once; the proof mints the token. Non-custodial." />
+<meta property="og:description" content="A proof-of-work token on X1, minted off the same XENBLOCKS argon2 work your rig already runs. One proof, three coins. Non-custodial." />
 <meta property="og:image" content="https://bruhhbruhh.github.io/xron/solpow.png" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://bruhhbruhh.github.io/xron/solpow.png" />
@@ -289,7 +289,7 @@
     <div class="hero">
       <p class="kicker">Mined on <span class="g">X1</span> · Market on <span class="g">Solana</span></p>
       <h1>solpow</h1>
-      <p>A proof-of-work token mined <b>side by side with XNM and Supers</b> — the same XENBLOCKS argon2 work your rig already runs. SOLPOW is the exhaust of the argon: no extra electricity, no second miner. Non-custodial.</p>
+      <p>A proof-of-work token that mints <b>side by side with XNM and Supers</b> — off the same XENBLOCKS argon2 your rig already runs. SOLPOW is the exhaust of the argon: no extra power, no second miner, no new skill to learn. Non-custodial by design.</p>
       <div class="herocta">
         <a class="btn" href="#mints">Monitor my mints</a>
         <a class="btn ghost" href="#start">Start mining</a>
@@ -302,7 +302,7 @@
     </div>
     <div class="idea">
       <p class="label">Same work, three coins</p>
-      <p class="ideatext">Your rig runs XENBLOCKS argon2 — the exact proof-of-work that mines <b>XNM</b> and <b>Supers</b>. SOLPOW rides those same proofs: no extra electricity, no second miner. It's the <span class="g">exhaust of the argon</span> — minted on X1 today, and built to cross to <span class="g">Solana</span> as a real proof-of-work token you can trade.</p>
+      <p class="ideatext">Your rig runs XENBLOCKS argon2 — the exact proof-of-work behind <b>XNM</b> and <b>Supers</b>. SOLPOW rides those same proofs: no extra power, no second miner. It's the <span class="g">exhaust of the argon</span> — minted on X1 now, and built to cross to <span class="g">Solana</span> as a proof-of-work token you can actually trade.</p>
       <div class="trip">
         <div class="coin"><div class="cn">XNM</div><div class="cd">the base reward</div></div>
         <div class="plus">+</div>
@@ -312,13 +312,18 @@
       </div>
       <p class="ideafoot mono">one argon2 proof → XNM + Supers + SOLPOW</p>
     </div>
+    <div class="idea">
+      <p class="label">The biggest bag is the floor</p>
+      <p class="ideatext">Emission is front-loaded hard — day one pays roughly <span class="g">3× day 182</span>, and 86.7% of the supply is gone inside six months. Mine from genesis and you stack a position no latecomer can catch. That's usually the whale everyone's scared of. Here it gets <span class="g">locked into the pools as the floor</span> — protocol-owned liquidity that only deepens as mining keeps feeding it, not a bag waiting to dump. The biggest stack isn't the risk. It's the floor the market trades on.</p>
+      <p class="ideafoot mono">genesis stack → locked liquidity → a floor that only grows</p>
+    </div>
   </div>
 
   <!-- MY MINTS -->
   <div class="view" id="view-mints">
     <div class="block">
       <p class="label"><span class="pdot" id="mineDot"></span>My mints</p>
-      <p class="lead">Connect or paste the X1 wallet you mine to — your live hashpower right now and every SPOW it has settled, read straight from X1 and your rigs. No account, nothing stored.</p>
+      <p class="lead">Connect or paste the X1 wallet you mine to. Live hashpower right now, plus every SPOW it's ever settled — read straight from X1 and your rigs. No account, nothing stored.</p>
       <div class="dash">
         <div class="wallets" style="margin-bottom:22px">
           <button class="btn" id="mineConnect">Connect X1 wallet</button>
@@ -395,7 +400,7 @@
   <div class="view" id="view-start">
     <div class="block">
       <p class="label">Mine</p>
-      <p class="lead">Point any CUDA GPU at it and the proof does the rest — the same path every XRON token mints through. You only ever sign; you never send a transaction.</p>
+      <p class="lead">Point any CUDA GPU at it and the proof does the rest — the same path every XRON token mints through. You only ever sign. You never send a transaction.</p>
       <div class="factory">
         <div class="fstage"><div class="fi">▣</div><div class="ft">Your rig</div><div class="fs">Any CUDA GPU hashes argon2</div></div>
         <div class="farr">→</div>
@@ -478,11 +483,12 @@
       <p class="label">How it works</p>
       <div class="doc">
         <div class="b"><h3>The work</h3><p>SOLPOW is minted from XENBLOCKS argon2id proof-of-work — the same hashing as XNM. Only XEN11 blocks, normal and super, mint SOLPOW; XUNI blocks are excluded. Point existing hashpower at it; there is nothing new to learn.</p></div>
-        <div class="b"><h3>Side by side with XNM &amp; Supers</h3><p>SOLPOW doesn't compete with your XNM — it rides it. Every XEN11 proof your rig finds mints XNM (and, on a super block, X.BLK), and that exact proof mints SOLPOW too. Same rig, same argon2 hashing, same difficulty weight. Nothing extra to run, no electricity you weren't already spending — SOLPOW is the <span class="mono">exhaust</span> of the work you're doing anyway. XUNI blocks, which mint neither XNM supers nor rewards here, are the one kind skipped.</p></div>
+        <div class="b"><h3>Side by side with XNM &amp; Supers</h3><p>SOLPOW doesn't compete with your XNM — it rides it. Every XEN11 proof your rig finds mints XNM (and X.BLK on a super block), and that exact proof mints SOLPOW too. Same rig, same argon2, same difficulty weight. Nothing extra to run, no power you weren't already burning — SOLPOW is the <span class="mono">exhaust</span> of the work you're doing anyway. Only XUNI blocks sit it out; they don't mint here.</p></div>
         <div class="b"><h3>Mined on X1, market on Solana</h3><p>The argon2 proofs emit on <span class="mono">X1</span>, so that's where SOLPOW settles — read live from <span class="mono">rpc.mainnet.x1.xyz</span>. It's being built to bridge to <span class="mono">Solana</span> as a tradeable proof-of-work token: mine it on X1, carry it to Solana's deeper liquidity. That bridge is roadmap, not a promise — SOLPOW is an experiment, and nothing here guarantees value or a market.</p></div>
         <div class="b"><h3>Non-custodial</h3><p>The miner only ever holds public addresses. Your private key never touches the rig — which matters most on a rented box. You mine first and sign to claim: the rig buffers its proofs, you authorize the binding afterward, and the attester settles retroactively.</p></div>
         <div class="b"><h3>The binding</h3><p>Each rig generates an ed25519 identity — the <span class="mono">rigID</span> — that signs its pulses. But you bind at the owner level: your <span class="mono">EVM address</span>&nbsp;→&nbsp;payout, signed once with both wallets. The EVM wallet proves the 0x is yours, the X1 wallet proves you control the payout — the same "own both addresses" rule XENBLOCKS uses to migrate, so SOLPOW can only ever settle to a wallet you hold. <span class="g">Every proof is salted by your 0x, so that one binding authorizes every rig you run.</span> On-chain, an ed25519 precompile plus a re-run of the argon2 proof gate every mint, fail-closed, so forged or replayed pulses are dropped before they cost anything.</p></div>
         <div class="b"><h3>Emission</h3><p>4.02M SOLPOW maximum. 86.7% front-loads over the first 183 days — day&nbsp;0 emits roughly 3× day&nbsp;182 — then a flat 420&nbsp;SOLPOW/day tail to day&nbsp;1460. Difficulty sets the reward weight, w(D)&nbsp;=&nbsp;D&nbsp;÷&nbsp;100,000. What the schedule doesn't mint is forfeit — no backfill, scarcity by faith.</p></div>
+        <div class="b"><h3>The floor</h3><p>Because emission front-loads this hard, mining from genesis builds a stack no later rig can catch — on the order of <span class="mono">3×</span> what a latecomer can ever mine. Rather than let that sit over the market as an exit, it's locked into the pools as <span class="g">protocol-owned liquidity</span>: a floor the market trades against, deepening as mining keeps feeding it. The largest position becomes the thing that holds the price up, not the thing that dumps it. This is the design, not a guarantee — SOLPOW is still an experiment.</p></div>
         <div class="b"><h3>On X1</h3><p>SOLPOW is a Token-2022 mint on X1 mainnet — program <span class="mono">3CvVmYaJ…1dDbe</span>, mint <span class="mono">HJtBwfHt…vpzKW</span>. Every figure on this page is read live from <span class="mono">rpc.mainnet.x1.xyz</span>.</p></div>
       </div>
     </div>
@@ -494,6 +500,7 @@
         <div class="qa"><p class="q">What if my rig finds a block before I sign?</p><p class="a">Mine first, sign to claim. Proofs are buffered; the moment you sign the binding they settle retroactively to your payout.</p></div>
         <div class="qa"><p class="q">What actually mints SOLPOW?</p><p class="a">XEN11 blocks — normal and super. XUNI blocks don't mint. It is the same argon2 work that mints XNM.</p></div>
         <div class="qa"><p class="q">How much is there?</p><p class="a">4.02M SOLPOW, most of it in the first six months, then a small daily tail to year four. Unminted supply is forfeit, not carried forward.</p></div>
+        <div class="qa"><p class="q">Isn't the early stack a rug risk?</p><p class="a">It's the opposite. The genesis position — bigger than any latecomer can reach — is locked into the pools as protocol-owned liquidity: the floor the market trades against, deepening as mining feeds it, not an exit waiting to happen. Design, not a guarantee — this is still an experiment.</p></div>
         <div class="qa"><p class="q">Which wallets?</p><p class="a">An EVM wallet — WalletConnect or an injected provider — <b>and</b> an X1 wallet (Backpack or any Solana-standard wallet that can sign messages). You sign the claim with both.</p></div>
         <div class="qa"><p class="q">Why sign with two wallets?</p><p class="a">One signature proves the EVM address is yours; the other proves you actually control the X1 payout. Together they guarantee SOLPOW can't be pointed at a wallet you don't hold — no typos, no hijacked payouts. Already migrated your address at <a href="https://xenblocks.io/address_migration" target="_blank" rel="noopener" style="color:var(--green-ink)">xenblocks.io</a>? Use that same X1 wallet and SOLPOW lands beside your XNM.</p></div>
         <div class="qa"><p class="q">Is the code open?</p><p class="a">Yes. The miner is on <a href="https://github.com/BruhhBruhh/xron" target="_blank" rel="noopener" style="color:var(--green-ink)">GitHub</a>.</p></div>
