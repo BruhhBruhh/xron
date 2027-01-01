@@ -659,7 +659,7 @@ async function connectEvm(reopen){
       acct=(await window.ethereum.request({method:"eth_requestAccounts"}))[0]; evmProv=window.ethereum;
     } else { claimErr.textContent="No EVM wallet — scan with WalletConnect or install one."; return; }
     if(!acct){ claimErr.textContent="No EVM account returned — approve the connection in your wallet."; return; }
-    wireEvm(evmProv); renderEvm();
+    wireEvm(evmProv); renderEvm(); maybeAlreadyClaimed();
   }catch(e){ claimErr.textContent="EVM connection rejected."; }
 }
 
@@ -673,7 +673,7 @@ async function connectSvm(){
   claimErr.textContent=""; svmProv=svmProvider();
   if(!svmProv||!svmProv.connect){ claimErr.textContent="No X1 wallet found (X1, Backpack, or any Solana-standard)."; return null; }
   if(!svmProv.signMessage){ claimErr.textContent="This X1 wallet can't sign messages — use Backpack or an X1 wallet that can."; return null; }
-  try{ const r=await svmProv.connect(); svmAcct=((r&&r.publicKey)||svmProv.publicKey).toString(); wireSvm(svmProv); renderSvm(); return svmAcct; }
+  try{ const r=await svmProv.connect(); svmAcct=((r&&r.publicKey)||svmProv.publicKey).toString(); wireSvm(svmProv); renderSvm(); maybeAlreadyClaimed(); return svmAcct; }
   catch(e){ claimErr.textContent="X1 connection rejected."; return null; }
 }
 async function disconnectSvm(){ try{ await svmProv?.disconnect?.(); }catch(_){}; svmAcct=null; renderSvm(); }
@@ -708,9 +708,10 @@ signBtn.addEventListener("click",async()=>{
       const r=await svmProv.signMessage(new TextEncoder().encode(msg),"utf8");
       svmSig=[...(r.signature||r)].map(b=>b.toString(16).padStart(2,"0")).join("");
     }catch(_){ claimErr.textContent="X1 signature rejected — both signatures are required to claim."; return; }
-    // claimed ✓ — swap the sign form out for the owner's live SOLPOW stats
+    // signed ✓ — tokens now mint to your X1 (SVM) payout; show the minting state, then the live stats
     sigOut.textContent=`register_owner — hand to the attester:\n\nowner:   ${acct.toLowerCase()}\npayout:  ${pay}\nnonce:   ${nonce}\neth_sig: ${sig}\nsvm_sig: ${svmSig}`;
-    enterClaimed(acct.toLowerCase(), pay, true);   // remember the claim so a return visit skips the form
+    signBtn.disabled=true; signBtn.textContent="Token Minting";   // both signed → tokens release to the SVM payout
+    setTimeout(()=>enterClaimed(acct.toLowerCase(), pay, true), 1400);   // brief "minting" beat, then the claimed stats
   }catch(e){claimErr.textContent="EVM signature rejected.";}
 });
 async function showClaimedStats(addr){
@@ -727,15 +728,24 @@ async function showClaimedStats(addr){
 let CLAIMED_PAYOUT=null;
 function enterClaimed(owner,payout,save){   // show the Claimed stats view instead of the sign form
   CLAIMED_PAYOUT=payout;
-  cOwner.textContent=owner.slice(0,6)+"…"+owner.slice(-4);
+  cOwner.textContent=owner?(owner.slice(0,6)+"…"+owner.slice(-4)):"—";
   cPayout.textContent=payout.slice(0,4)+"…"+payout.slice(-4);
   claimForm.style.display="none"; claimDone.style.display="";
   if(typeof bindingBox!=="undefined"&&bindingBox) bindingBox.style.display = save ? "" : "none";  // no fresh signature on restore
   try{ mineAddr.value=payout; lookupMine(payout); }catch(_){}
   showClaimedStats(payout);
-  if(save){ try{ localStorage.setItem("spow-claim",JSON.stringify({owner:owner,payout:payout})); }catch(_){} }
+  if(save){ try{ localStorage.setItem("spow-claim",JSON.stringify({owner:owner||"",payout:payout})); }catch(_){} }
 }
-claimAgain.addEventListener("click",()=>{ claimDone.style.display="none"; claimForm.style.display=""; });
+async function maybeAlreadyClaimed(){   // payout already holds SPOW → it's claimed; show stats, not the sign form
+  if(!svmAcct || (claimDone&&claimDone.style.display!=="none")) return;
+  try{
+    const res=await rpc("getTokenAccountsByOwner",[svmAcct,{mint:MINT},{encoding:"jsonParsed"}]);
+    const accs=(res&&res.value)||[]; let bal=0;
+    if(accs.length)bal=Number(accs[0].account.data.parsed.info.tokenAmount.uiAmount||0);
+    if(bal>0) enterClaimed(acct||"", svmAcct, true);
+  }catch(_){}
+}
+claimAgain.addEventListener("click",()=>{ claimDone.style.display="none"; claimForm.style.display=""; signBtn.disabled=false; signBtn.textContent="Sign to claim"; });
 // returning visitor who already claimed → show their stats, not the sign form again
 (function(){ try{ const c=JSON.parse(localStorage.getItem("spow-claim")||"null"); if(c&&c.owner&&c.payout) enterClaimed(c.owner,c.payout,false); }catch(_){} })();
 
