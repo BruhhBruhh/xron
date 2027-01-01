@@ -331,7 +331,7 @@
           <button class="btn" id="mineConnect">Connect X1 wallet</button>
           <span class="tag" id="mineChip" style="display:none"></span>
         </div>
-        <div class="field" style="margin-bottom:16px"><label>Your X1 payout wallet</label><input id="mineAddr" placeholder="paste your X1 address, or connect above" /></div>
+        <div class="field" style="margin-bottom:16px"><label>Your X1 payout wallet</label><input id="mineAddr" placeholder="paste your X1 address or your 0x, or connect above" /></div>
         <button class="btn ghost" id="mineBtn">Look up</button>
         <div class="err" id="mineErr"></div>
         <div id="mineOut" style="display:none">
@@ -572,7 +572,7 @@ const XUNI_MINT="XUNigZPoe8f657NkRf7KF8tqj9ekouT4SoECsD6G2Bm";
 const XEN8="xen8pjUWEnRbm1eML9CGtHvmmQfruXMKUybqGjn3chv";   // XENBLOCKS airdrop-record program
 // CORS-open xen-proxy (onchain/xen-proxy.py) → lifetime totals + true pending + rank + 0x→X1 mapping.
 // Empty = on-chain only (held balances + airdropped). Set to your deployed proxy, e.g. "https://xen.yourbox.dev".
-const PROXY_BASE="";
+const PROXY_BASE="https://vegas-rounds-wines-bar.trycloudflare.com";
 const XEXP="https://explorer.mainnet.x1.xyz";   // X1 block explorer — mint tx links
 const B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function b58enc(u){const d=[];for(const byte of u){let c=byte;for(let j=0;j<d.length;j++){c+=d[j]*256;d[j]=c%58;c=(c/58)|0;}while(c){d.push(c%58);c=(c/58)|0;}}let s="";for(const byte of u){if(byte===0)s+="1";else break;}for(let j=d.length-1;j>=0;j--)s+=B58[d[j]];return s;}
@@ -741,11 +741,16 @@ function paintMineLive(){
   }
 }
 async function lookupMine(a){
-  const addr=(a||"").trim(); mineErr.textContent="";
-  if(!addr){mineErr.textContent="Enter or connect your X1 wallet.";return;}
-  if(addr.length<32||addr.length>44){mineErr.textContent="That doesn't look like an X1 address.";return;}
+  let addr=(a||"").trim(); mineErr.textContent=""; let evm=null;
+  if(!addr){mineErr.textContent="Enter or connect your wallet — an X1 address, or your 0x.";return;}
   mineBtn.disabled=true; const lbl=mineBtn.textContent; mineBtn.textContent="Reading chain…";
   try{
+    if(/^0x[0-9a-fA-F]{40}$/.test(addr)){            // a 0x → resolve its X1 address via the proxy
+      evm=addr; const life=await xenLifetime(addr);
+      if(life&&life.x1Address){addr=life.x1Address;}
+      else{mineErr.textContent="Couldn't resolve this 0x to an X1 wallet — paste your X1 address instead.";mineBtn.disabled=false;mineBtn.textContent=lbl;return;}
+    }
+    if(addr.length<32||addr.length>44){mineErr.textContent="That doesn't look like an X1 address.";mineBtn.disabled=false;mineBtn.textContent=lbl;return;}
     const res=await rpc("getTokenAccountsByOwner",[addr,{mint:MINT},{encoding:"jsonParsed"}]);
     const accs=(res&&res.value)||[]; let bal=0, ata=null;
     if(accs.length){const info=accs[0].account.data.parsed.info; bal=Number(info.tokenAmount.uiAmount||0); ata=accs[0].pubkey;}
@@ -754,7 +759,7 @@ async function lookupMine(a){
     mAta.textContent=ata?ata.slice(0,8)+"…"+ata.slice(-6):"none yet";
     mineOut.style.display="";
     paintMineLive();
-    loadArgon(addr, acct);
+    loadArgon(addr, evm||acct);
     if(ata){
       const sigs=await rpc("getSignaturesForAddress",[ata,{limit:8}]);
       mFinds.innerHTML=(sigs&&sigs.length)?sigs.map(x=>`<li><a href="${XEXP}/tx/${x.signature}" target="_blank" rel="noopener noreferrer" title="View on the X1 explorer">${x.signature.slice(0,14)}…</a><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleString():"—"}</span></li>`).join(""):'<li class="muted">no settles yet</li>';
