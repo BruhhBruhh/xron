@@ -232,6 +232,8 @@
   .finds li{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12.5px;
     color:var(--grey);padding:13px 0;border-top:1px solid var(--line)}
   .finds li:first-child{border-top:0}
+  .finds a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--faint)}
+  .finds a:hover{color:var(--green);border-bottom-color:var(--green)}
   .muted{color:var(--grey)}
   .pdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--faint);margin-right:8px;vertical-align:middle}
   .pdot.on{background:var(--green);animation:pulse 1.8s ease-in-out infinite}
@@ -323,7 +325,7 @@
   <div class="view" id="view-mints">
     <div class="block">
       <p class="label"><span class="pdot" id="mineDot"></span>My mints</p>
-      <p class="lead">Connect or paste the X1 wallet you mine to. Your live hashpower and every SPOW it's ever settled — pulled straight from X1 and your rigs. No signup, nothing stored, nothing to trust.</p>
+      <p class="lead">Connect or paste the X1 wallet you mine to — add your 0x to see what's settled to X1. Your live hashpower, the XNM · Super blocks · XUNI you hold, and every SPOW it's ever settled — all read straight off X1. No signup, nothing stored, nothing to trust.</p>
       <div class="dash">
         <div class="wallets" style="margin-bottom:22px">
           <button class="btn" id="mineConnect">Connect X1 wallet</button>
@@ -345,6 +347,17 @@
             <div class="row"><span class="k">Your SOLPOW</span><span class="v" id="mBal">—</span></div>
             <div class="row"><span class="k">Share of minted</span><span class="v" id="mShare">—</span></div>
             <div class="row"><span class="k">Token account</span><span class="v mono" id="mAta" style="font-size:13px">—</span></div>
+          </div>
+          <p class="sub" style="margin:46px 0 4px">Your argon — on-chain</p>
+          <div class="rows">
+            <div class="row"><span class="k">XNM<span class="info" tabindex="0">i<span class="tip">XNM you hold on X1 — the base XENBLOCKS reward, read live from the mint.</span></span></span><span class="v" id="mXnm">—</span></div>
+            <div class="row"><span class="k">Super blocks<span class="info" tabindex="0">i<span class="tip"><b>X.BLK</b> — the super-block token. Every <b>super block</b> your rigs land mints one on top of its XNM. This is the super-block stack you hold on X1.</span></span></span><span class="v" id="mXblk">—<small>X.BLK</small></span></div>
+            <div class="row"><span class="k">XUNI<span class="info" tabindex="0">i<span class="tip">XUNI you hold. XUNI blocks carry no argon2 proof, so they never mint SOLPOW — they sit out the third payout.</span></span></span><span class="v" id="mXuniTok">—</span></div>
+          </div>
+          <p class="muted mono" id="mPending" style="font-size:11.5px;margin-top:14px"></p>
+          <div id="mEvmRow" style="margin-top:12px;display:flex;align-items:center;gap:10px">
+            <button class="btn ghost" id="mEvmConnect">Connect 0x</button>
+            <span class="tag" id="mEvmChip" style="display:none"></span>
           </div>
           <p class="sub" style="margin:40px 0 4px">Your recent mints</p>
           <ul class="finds" id="mFinds"><li class="muted">—</li></ul>
@@ -493,6 +506,17 @@
       </div>
     </div>
     <div class="block">
+      <p class="label">The Proofs Protocol</p>
+      <div class="doc">
+        <div class="b"><h3>SOLPOW is token #0</h3><p>SOLPOW is the first token, not the whole thing. It's the experiment that proves one idea: a token whose supply is <b>mined over time</b> from real argon2 work, not clicked into existence. What it teaches becomes the <span class="g">Proofs Protocol</span> — a factory that turns the same DNA into the next token, and the next. SOLPOW is the gift that keeps giving: the R&D, and the head start for the miners who showed up first.</p></div>
+        <div class="b"><h3>Your own 21M</h3><p>Bitcoin's immutability is a <i>number</i> — 21&nbsp;million, forever. Ours is a <i>function</i>: the creator picks how supply is mined over time — the cap, the front-load, the tail — and at launch the program <b>freezes it</b>. That frozen rule is the DNA. Every factory token shares its shape; only the numbers differ. It's the one thing that can't be a number, and it's the same machine for everyone. <span class="g">Everyone gets to make their own Bitcoin</span> — not on Bitcoin, but in plain sight on a chain built for miners, by miners.</p></div>
+        <div class="b"><h3>Difficulty is the shared clock</h3><p>Creators don't set their own difficulty — it's the live <span class="mono">XENBLOCKS</span> difficulty, the same for every token. Reward weight is <span class="mono">w(D)&nbsp;=&nbsp;D&nbsp;÷&nbsp;100,000</span>. That shared clock is the literal common DNA: the cost of a proof is the same wherever you point your rigs, so no creator can tilt the floor.</p></div>
+        <div class="b"><h3>Safe by default</h3><p>A factory token can't be set up to rug. Zero creator premine, liquidity locked as protocol-owned, DNA immutable after deploy — and the numbers must add up to 100% before it's allowed out. A creator validates the DNA before launch; a buyer can re-run the same check on any token. Safety you can read, not a promise you have to trust. <span class="muted">(Still experiments — safe DNA is not a price.)</span></p></div>
+        <div class="b"><h3>Fresh proofs — epochs</h3><p>A proof now commits an <span class="g">epoch challenge</span> read from X1 and folded into the argon2 work itself. Work done before the challenge was published is worthless, so old proofs can't be replayed — freshness built into the math, needing nothing from the dead XENBLOCKS feed. This is the point: you're <span class="mono">memeing time and math</span>, not clicking a button.</p></div>
+        <div class="b"><h3>XRN governs it</h3><p>XRN is the protocol's own token. It's mined like Bitcoin — from work — <b>and</b> it's productive: factory activity pays APR to XRN stakers who bond to verify proofs. Sound money from work, plus real yield for securing the rails. Better than Bitcoin's tokenomics because the yield pays for exactly the verification the network needs — miners made it, miners verify it.</p></div>
+      </div>
+    </div>
+    <div class="block">
       <p class="label">FAQ</p>
       <div class="faq">
         <div class="qa"><p class="q">Do I have to give you my private key?</p><p class="a">Never. The miner only needs your public EVM address. Every signature happens in your own wallet, on your own machine — nothing else leaves it.</p></div>
@@ -539,6 +563,55 @@ function cumEnv(days){
 const dailyRate=days=>{const w=Math.floor(days);return w<P1?FRONT[w]:(w<HORIZON?TAIL:0);};
 const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e3?(n/1e3).toFixed(1)+"k":n.toFixed(0);
 const ago=s=>{s=Math.max(0,s|0);return s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":Math.floor(s/3600)+"h ago";};
+const fmtTok=n=>n>=1e4?fmt(n):n.toLocaleString(undefined,{maximumFractionDigits:3});
+
+// ---- XENBLOCKS argon tokens, read straight off X1 (same chain explorer.xenblocks.io reads) ----
+const XNM_MINT="XNMbEwZFFBKQhqyW3taa8cAUp1xBUHfyzRFJQvZET4m";
+const XBLK_MINT="XBLKLmxhADMVX3DsdwymvHyYbBYfKa5eKhtpiQ2kj7T";
+const XUNI_MINT="XUNigZPoe8f657NkRf7KF8tqj9ekouT4SoECsD6G2Bm";
+const XEN8="xen8pjUWEnRbm1eML9CGtHvmmQfruXMKUybqGjn3chv";   // XENBLOCKS airdrop-record program
+// CORS-open xen-proxy (onchain/xen-proxy.py) → lifetime totals + true pending + rank + 0x→X1 mapping.
+// Empty = on-chain only (held balances + airdropped). Set to your deployed proxy, e.g. "https://xen.yourbox.dev".
+const PROXY_BASE="";
+const XEXP="https://explorer.mainnet.x1.xyz";   // X1 block explorer — mint tx links
+const B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58enc(u){const d=[];for(const byte of u){let c=byte;for(let j=0;j<d.length;j++){c+=d[j]*256;d[j]=c%58;c=(c/58)|0;}while(c){d.push(c%58);c=(c/58)|0;}}let s="";for(const byte of u){if(byte===0)s+="1";else break;}for(let j=d.length-1;j>=0;j--)s+=B58[d[j]];return s;}
+async function tokBal(owner,mint){try{const r=await rpc("getTokenAccountsByOwner",[owner,{mint},{encoding:"jsonParsed"}]);const a=(r&&r.value)||[];return a.length?Number(a[0].account.data.parsed.info.tokenAmount.uiAmount||0):0;}catch(_){return null;}}
+// xen8 airdrop-record: keyed by the lowercased 0x ascii at offset 8; u64 LE amounts / 1e9.
+async function xen8Record(evm){try{const ascii=new TextEncoder().encode((evm||"").toLowerCase());if(ascii.length!==42)return null;const res=await rpc("getProgramAccounts",[XEN8,{encoding:"base64",filters:[{memcmp:{offset:8,bytes:b58enc(ascii)}}]}]);if(!res||!res.length)return{found:false};const d=b64(res[0].account.data[0]),dv=new DataView(d.buffer,d.byteOffset,d.byteLength);return{found:true,xnm:Number(dv.getBigUint64(50,true))/DEC,xblk:Number(dv.getBigUint64(58,true))/DEC,xuni:Number(dv.getBigUint64(66,true))/DEC,updated:Number(dv.getBigInt64(114,true))};}catch(_){return null;}}
+async function xenLifetime(evm){   // CORS-open proxy → lifetime totals + rank + 0x→X1 mapping
+  if(!PROXY_BASE||!evm)return null;
+  try{const r=await fetch(PROXY_BASE.replace(/\/+$/,"")+"/xen/"+evm.toLowerCase());
+    if(!r.ok)return null; const j=await r.json(); return (j&&j.lifetime)?j:null;}catch(_){return null;}
+}
+async function loadArgon(x1,evm){
+  const life=evm?await xenLifetime(evm):null;
+  if(!x1&&life&&life.x1Address)x1=life.x1Address;          // proxy hands us the mapping for free
+  if(x1){const[xnm,xblk,xuni]=await Promise.all([tokBal(x1,XNM_MINT),tokBal(x1,XBLK_MINT),tokBal(x1,XUNI_MINT)]);
+    mXnm.innerHTML=(xnm==null?'—':fmtTok(xnm));
+    mXblk.innerHTML=(xblk==null?'—':xblk.toLocaleString())+'<small>X.BLK</small>';
+    mXuniTok.innerHTML=(xuni==null?'—':fmtTok(xuni));}
+  else{mXnm.innerHTML='—';mXblk.innerHTML='—<small>X.BLK</small>';mXuniTok.innerHTML='—';}
+  if(evm){
+    if(mEvmConnect)mEvmConnect.style.display="none";
+    if(mEvmChip){mEvmChip.textContent=shortEvm(evm);mEvmChip.classList.add("live");mEvmChip.style.display="";}
+    const r=await xen8Record(evm);
+    if(r&&r.found){
+      const dt=r.updated?(' · last sweep '+new Date(r.updated*1000).toLocaleDateString()):'';
+      let html='Airdropped to X1 · XNM '+fmt(r.xnm)+' · Super '+r.xblk.toLocaleString()+' · XUNI '+fmt(r.xuni)+dt;
+      if(life&&life.lifetime){
+        const L=life.lifetime, d=(a,b)=>Math.max(0,(a||0)-(b||0));
+        const pX=d(L.xnm,r.xnm), pB=d(L.xblk,r.xblk), pU=d(L.xuni,r.xuni);
+        const head=(life.rank?('Rank #'+life.rank):'')+(life.blocks!=null?((life.rank?' · ':'')+life.blocks.toLocaleString()+' blocks'):'');
+        html=(head?head+'<br>':'')+html+'<br>Pending next sweep · +'+Math.round(pX).toLocaleString()+' XNM · +'+pB.toLocaleString()+' super · +'+Math.round(pU).toLocaleString()+' XUNI';}
+      mPending.innerHTML=html;}
+    else if(r){mPending.textContent='No XENBLOCKS airdrop record on X1 for this 0x yet.';}
+    else{mPending.textContent='Could not read the xen8 record just now — try again.';}}
+  else{
+    if(mEvmConnect)mEvmConnect.style.display="";
+    if(mEvmChip)mEvmChip.style.display="none";
+    mPending.textContent='Connect your 0x below — or on the Claim tab — to see what has settled to X1.';}
+}
 
 function b64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
 async function rpc(m,p){const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},
@@ -632,7 +705,7 @@ async function loadFinds(){
   try{
     const s=await rpc("getSignaturesForAddress",[CONFIG_PDA,{limit:6}]);
     if(!s||!s.length){findsList.innerHTML='<li class="muted">no mints yet — be the genesis</li>';return;}
-    findsList.innerHTML=s.map(x=>`<li><span>${x.signature.slice(0,12)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleTimeString():"—"}</span></li>`).join("");
+    findsList.innerHTML=s.map(x=>`<li><a href="${XEXP}/tx/${x.signature}" target="_blank" rel="noopener noreferrer" title="View on the X1 explorer">${x.signature.slice(0,12)}…</a><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleTimeString():"—"}</span></li>`).join("");
   }catch(e){}
 }
 
@@ -643,6 +716,8 @@ const mineAddr=document.getElementById("mineAddr"),mineBtn=document.getElementBy
   mineDot=document.getElementById("mineDot"),mHps=document.getElementById("mHps"),mRigs=document.getElementById("mRigs"),
   mXen=document.getElementById("mXen"),mLiveAge=document.getElementById("mLiveAge"),
   mBal=document.getElementById("mBal"),mShare=document.getElementById("mShare"),mAta=document.getElementById("mAta"),
+  mXnm=document.getElementById("mXnm"),mXblk=document.getElementById("mXblk"),mXuniTok=document.getElementById("mXuniTok"),mPending=document.getElementById("mPending"),
+  mEvmConnect=document.getElementById("mEvmConnect"),mEvmChip=document.getElementById("mEvmChip"),
   mFinds=document.getElementById("mFinds");
 function findMine(addr){
   const bo=(LAST_STATS&&LAST_STATS.byOwner)||{}; const a=(addr||"").trim();
@@ -661,7 +736,7 @@ function paintMineLive(){
     mineDot.classList.toggle("on",fresh);
   }else{
     mHps.innerHTML='0<small>H/s</small>'; mRigs.textContent='0';
-    mXen.innerHTML='0<small>mint SPOW</small>'; mXuni.innerHTML='0<small>excluded</small>';
+    mXen.innerHTML='0<small>mint SPOW</small>';
     mLiveAge.textContent="no live rigs found under this wallet — is it mining in rigID mode?"; mineDot.classList.remove("on");
   }
 }
@@ -679,15 +754,17 @@ async function lookupMine(a){
     mAta.textContent=ata?ata.slice(0,8)+"…"+ata.slice(-6):"none yet";
     mineOut.style.display="";
     paintMineLive();
+    loadArgon(addr, acct);
     if(ata){
       const sigs=await rpc("getSignaturesForAddress",[ata,{limit:8}]);
-      mFinds.innerHTML=(sigs&&sigs.length)?sigs.map(x=>`<li><span>${x.signature.slice(0,14)}…</span><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleString():"—"}</span></li>`).join(""):'<li class="muted">no settles yet</li>';
+      mFinds.innerHTML=(sigs&&sigs.length)?sigs.map(x=>`<li><a href="${XEXP}/tx/${x.signature}" target="_blank" rel="noopener noreferrer" title="View on the X1 explorer">${x.signature.slice(0,14)}…</a><span>${x.blockTime?new Date(x.blockTime*1000).toLocaleString():"—"}</span></li>`).join(""):'<li class="muted">no settles yet</li>';
     }else{mFinds.innerHTML='<li class="muted">no SOLPOW yet — mine a block and sign to claim</li>';}
   }catch(e){mineErr.textContent="Lookup failed — check the address and try again.";}
   finally{mineBtn.disabled=false; mineBtn.textContent=lbl;}
 }
 mineBtn.addEventListener("click",()=>lookupMine(mineAddr.value));
 mineAddr.addEventListener("keydown",e=>{if(e.key==="Enter")lookupMine(mineAddr.value);});
+mEvmConnect.addEventListener("click",async()=>{ mineErr.textContent=""; await connectEvm(false); if(acct){ loadArgon(mineAddr.value.trim(),acct); } else if(typeof claimErr!=="undefined"&&claimErr&&claimErr.textContent){ mineErr.textContent=claimErr.textContent; } });
 // My Mints + Claim wallet connect are wired together in the reactive wallet layer below.
 setInterval(()=>{ if(mineOut.style.display!=="none") paintMineLive(); },60000);
 
@@ -738,6 +815,7 @@ async function connectEvm(reopen){
     } else { claimErr.textContent="No EVM wallet — scan with WalletConnect or install one."; return; }
     if(!acct){ claimErr.textContent="No EVM account returned — approve the connection in your wallet."; return; }
     wireEvm(evmProv); renderEvm(); maybeAlreadyClaimed();
+    if(mineOut&&mineOut.style.display!=="none")loadArgon(mineAddr.value.trim(),acct);   // 0x now known → fill pending
   }catch(e){ claimErr.textContent="EVM connection rejected."; }
 }
 
