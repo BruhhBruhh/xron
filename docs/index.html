@@ -212,6 +212,28 @@
   .steps .opt{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--green-ink);margin:24px 0 10px}
   .steps .note{font-size:12.5px;color:var(--grey);line-height:1.55;margin:12px 0 0;max-width:560px}
 
+  /* mine route selector — glowing buttons */
+  .routes{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:30px 0 4px}
+  .routebtn{appearance:none;cursor:pointer;text-align:left;font-family:var(--sans);color:var(--ink);
+    background:var(--mint-bg);border:1px solid var(--green);border-radius:14px;padding:20px 22px;
+    transition:box-shadow .18s,transform .18s,background .18s,color .18s;
+    box-shadow:0 0 16px rgba(18,185,129,.20),inset 0 0 0 1px rgba(18,185,129,.14)}
+  .routebtn:hover{transform:translateY(-1px);box-shadow:0 0 26px rgba(18,185,129,.40),inset 0 0 0 1px rgba(18,185,129,.3)}
+  .routebtn.active{background:var(--green);color:#fff;box-shadow:0 0 32px rgba(18,185,129,.6),inset 0 0 0 1px rgba(255,255,255,.14)}
+  .routebtn .ri{font-size:19px;line-height:1}
+  .routebtn .rt{font-size:15px;font-weight:600;margin-top:10px}
+  .routebtn .rs{font-size:12px;margin-top:5px;opacity:.72;line-height:1.45}
+  .routebtn.active .rs{opacity:.88}
+  .routepanel[hidden],.subpanel[hidden]{display:none}
+  .subroutes{display:flex;gap:10px;margin:28px 0 2px;flex-wrap:wrap}
+  .subbtn{appearance:none;cursor:pointer;font-family:var(--mono);font-size:12px;letter-spacing:.03em;
+    background:transparent;color:var(--grey);border:1px solid var(--line);border-radius:999px;padding:8px 16px;
+    transition:color .15s,border-color .15s,background .15s,box-shadow .15s}
+  .subbtn:hover{color:var(--green-ink);border-color:var(--green)}
+  .subbtn.active{color:#fff;background:var(--green);border-color:var(--green);box-shadow:0 0 16px rgba(18,185,129,.42)}
+  .cmd.wrap{white-space:pre-wrap;word-break:break-word;line-height:1.7}
+  @media(max-width:560px){.routes{grid-template-columns:1fr}}
+
   /* docs blocks */
   .doc .b{padding:26px 0;border-top:1px solid var(--line)}
   .doc .b:first-child{border-top:0}
@@ -423,20 +445,114 @@
         <div class="farr">→</div>
         <div class="fstage"><div class="fi">◎</div><div class="ft">Your payout</div><div class="fs">SPOW lands</div></div>
       </div>
-      <p class="lead">Three steps. Any CUDA GPU works — rented or your own.</p>
-      <ol class="steps">
-        <li><span class="t">Run the miner.</span><p>Point it at your public EVM address. The proof's the same either way — the only difference is trust. On your own box, one machine does everything. On a rented rig, it just serves signed pulses for your box to pull, so the key stays home.</p>
-          <p class="opt">Baremetal — your own GPU</p>
-          <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
-          <p class="note">One machine you trust — mine and settle on the same box.</p>
-          <p class="opt">Cloud — rented GPU (Vast, etc.)</p>
-          <div class="cmd">docker run --gpus all \<br/>&nbsp;&nbsp;-e WALLET_ADDR=0xYourAddress \<br/>&nbsp;&nbsp;-e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \<br/>&nbsp;&nbsp;-e PULSE_PORT=8737 \<br/>&nbsp;&nbsp;ghcr.io/bruhhbruhh/xron:latest</div>
-          <p class="note">On Vast, drop these into the template's Docker env and expose port 8737. Your own box pulls the feed and runs the attester — the private key never touches the rented rig.</p></li>
+      <p class="lead">Pick how you're running it. Same proof either way — the only difference is whose box you trust.</p>
+
+      <div class="routes">
+        <button class="routebtn active" data-route="bare" type="button">
+          <div class="ri">⬣</div>
+          <div class="rt">Bare metal</div>
+          <div class="rs">Your own NVIDIA GPU. One trusted box mines and settles — nothing to expose.</div>
+        </button>
+        <button class="routebtn" data-route="cloud" type="button">
+          <div class="ri">☁</div>
+          <div class="rt">Cloud</div>
+          <div class="rs">Rent a GPU on Vast / RunPod. The rig only serves a read-only feed; your keys stay home.</div>
+        </button>
+      </div>
+
+      <!-- BARE METAL -->
+      <div class="routepanel" id="route-bare">
+        <ol class="steps">
+          <li><span class="t">Get the code + toolkit.</span><p>An NVIDIA GPU on Linux (or Windows via WSL2) with the <span class="mono">CUDA 12.x</span> toolkit — <span class="mono">12.8</span> for RTX&nbsp;50-series. Check with <span class="mono">nvcc --version</span>.</p>
+            <div class="cmd wrap">sudo apt-get install -y git cmake build-essential python3 python3-pip
+pip3 install argon2-cffi passlib cryptography
+git clone https://github.com/BruhhBruhh/xron.git ~/xron</div></li>
+          <li><span class="t">Set your addresses and run.</span><p>Both are <span class="mono">public</span> — no private key ever touches the miner. On your own always-on box you run everything, so there's nothing to expose.</p>
+            <div class="cmd wrap">export WALLET_ADDR="0xYourAddress"      # gets XENBLOCKS credit
+export XRON_PAYOUT="YourX1Address"      # SOLPOW is minted here
+export XRON_RIGID=1
+export XRON_CORE="$HOME/xron/core"
+export XRON_CACHE="$HOME/.xron-cache"
+cd ~/xron &amp;&amp; bash docker/entrypoint.sh</div>
+            <p class="note">First start compiles the argon2 kernel for your card (a few minutes), then hashrate lines scroll. Because the feed lives on this same box, your own pull-collector and stats publisher read it directly — no <span class="mono">PULSE_PORT</span> needed.</p></li>
+        </ol>
+      </div>
+
+      <!-- CLOUD -->
+      <div class="routepanel" id="route-cloud" hidden>
+        <div class="subroutes">
+          <button class="subbtn active" data-sub="docker" type="button">Docker image · turnkey</button>
+          <button class="subbtn" data-sub="manual" type="button">Manual setup · no Docker</button>
+        </div>
+
+        <div class="subpanel" id="sub-docker">
+          <ol class="steps">
+            <li><span class="t">Run the image with your addresses.</span><p>On Vast / RunPod, set a <span class="mono">CUDA 12.8</span> base and drop these into the Docker env. Expose port <span class="mono">8737</span> so your box can pull the feed.</p>
+              <div class="cmd wrap">docker run --gpus all \
+  -e WALLET_ADDR=0xYourAddress \
+  -e XRON_RIGID=1 -e XRON_PAYOUT=YourX1Address \
+  -e PULSE_PORT=8737 -p 8737:8737 \
+  ghcr.io/bruhhbruhh/xron:latest</div>
+              <p class="note">The rented rig holds only your public addresses and serves a read-only pulse feed on 8737. Your trusted box pulls it and runs the attester — the private key never lands on the rig.</p></li>
+            <li><span class="t">Pull it into your pool.</span><p>On your always-on box, once per rig:</p>
+              <div class="cmd wrap">npx ts-node onchain/app/pulse_intake.ts \
+  --from http://RIG_HOST:8737 --feed ~/.xron/pulse.jsonl --interval 15</div>
+              <p class="note">That poller plus the stats publisher are what light you up on the <a href="./explorer.html" style="color:var(--green-ink)">explorer</a> with live hashrate. Push mode (<span class="mono">ATTESTER_URL</span>) ships only <em>block</em> pulses — no live H/s — so pull is the one that makes a remote rig visible.</p></li>
+          </ol>
+        </div>
+
+        <div class="subpanel" id="sub-manual" hidden>
+          <ol class="steps">
+            <li><span class="t">Rent with the right image + port.</span><p>On <span class="mono">console.vast.ai</span>, set the image to <span class="mono">nvidia/cuda:12.8.1-devel-ubuntu22.04</span> — a 13.x image crashes the kernel with <span class="mono">CudaException: unknown error</span> — and add Docker option <span class="mono">-p 8737:8737</span>.</p></li>
+            <li><span class="t">Open a terminal, install + clone.</span><p>Click the <span class="mono">&gt;_</span> shell button and paste:</p>
+              <div class="cmd wrap">export DEBIAN_FRONTEND=noninteractive
+apt-get update -y &amp;&amp; apt-get install -y --no-install-recommends \
+  git cmake build-essential curl ca-certificates python3 python3-pip \
+  ocl-icd-opencl-dev opencl-headers tmux
+pip3 install --no-cache-dir argon2-cffi passlib cryptography
+git clone https://github.com/BruhhBruhh/xron.git ~/xron</div></li>
+            <li><span class="t">Add your addresses and start.</span><p>Run inside <span class="mono">tmux</span> so it survives a closed tab. Replace both addresses; keep the quotes.</p>
+              <div class="cmd wrap">tmux new -s mine
+export WALLET_ADDR="0xYourAddress"
+export XRON_PAYOUT="YourX1Address"
+export XRON_CORE="$HOME/xron/core"
+export XRON_CACHE="$HOME/.xron-cache"
+export XRON_RIGID=1
+export PULSE_PORT=8737
+cd ~/xron &amp;&amp; bash docker/entrypoint.sh</div>
+              <p class="note">Detach with <span class="mono">Ctrl-b</span> then <span class="mono">d</span>; re-attach with <span class="mono">tmux attach -t mine</span>. The big <span class="mono">CLAIM THIS RIG</span> box is informational — one owner binding covers every rig, so you don't sign it here. Full walkthrough &amp; troubleshooting: <a href="https://github.com/BruhhBruhh/xron/blob/main/docker/RUN-WITHOUT-DOCKER.md" target="_blank" rel="noopener" style="color:var(--green-ink)">RUN-WITHOUT-DOCKER.md</a>.</p></li>
+          </ol>
+        </div>
+      </div>
+
+      <ol class="steps" style="margin-top:36px;border-top:1px solid var(--line);padding-top:8px">
         <li><span class="t">Add as many rigs as you want.</span><p>Point every one at the <span class="mono">same EVM address</span>. Each gets its own <span class="mono">rigID</span> for the feed, but there's no per-rig setup — one binding covers the whole fleet.</p></li>
         <li><span class="t">Sign once to claim.</span><p>Head to <a href="#claim" style="color:var(--green-ink)">Claim</a>, connect the EVM wallet that salts your proofs plus an X1 wallet to get paid, then sign the binding. After that, <span class="g">every XEN11 block any rig lands</span> mints SOLPOW straight to your payout.</p></li>
       </ol>
     </div>
   </div>
+  <script>
+  (function(){
+    var ms=document.getElementById('view-start'); if(!ms) return;
+    ms.addEventListener('click',function(e){
+      var rb=e.target.closest('.routebtn');
+      if(rb){
+        ms.querySelectorAll('.routebtn').forEach(function(b){b.classList.toggle('active',b===rb);});
+        var r=rb.getAttribute('data-route');
+        ms.querySelector('#route-bare').hidden=(r!=='bare');
+        ms.querySelector('#route-cloud').hidden=(r!=='cloud');
+        return;
+      }
+      var sb=e.target.closest('.subbtn');
+      if(sb){
+        ms.querySelectorAll('.subbtn').forEach(function(b){b.classList.toggle('active',b===sb);});
+        var s=sb.getAttribute('data-sub');
+        ms.querySelector('#sub-docker').hidden=(s!=='docker');
+        ms.querySelector('#sub-manual').hidden=(s!=='manual');
+      }
+    });
+  })();
+  </script>
 
   <!-- CLAIM -->
   <div class="view" id="view-claim">

@@ -20,9 +20,13 @@ phrase onto the rented machine — nothing here can touch your funds.
 1. Go to **console.vast.ai** and sign in.
 2. Find a GPU offer you like (an RTX 4090 / 5060 Ti / A4000 etc. all work).
 3. Before you click rent, set two things in the instance's config:
-   - **Image / template:** use
+   - **Image / template — this one matters a lot.** You MUST change the image
+     field to **exactly**:
      `nvidia/cuda:12.8.1-devel-ubuntu22.04`
-     (the 12.8 one matters for newer 50-series cards).
+     If you just click Rent without setting it, Vast gives you its *default* image
+     for that host, which is often **CUDA 13** — and the miner build crashes on
+     CUDA 13 with `CudaException: unknown error`. Use a **12.x** image (12.8 works
+     on every card, including 50-series). Don't accept a `…cuda-13.x-auto` image.
    - **Ports / Docker options:** add `-p 8737:8737`
      (this is the one port the SOLPOW side needs. If you can't find the field,
      that's OK — you'll still mine XENBLOCKS; just tell me and I'll sort the port
@@ -69,7 +73,18 @@ When you see `===== SETUP DONE =====`, move on.
    - `0xYOUR_0x_ADDRESS` → your real 0x mining address
    - `YOUR_X1_PAYOUT_ADDRESS` → your real X1 payout address
    - **Keep the quotation marks.** Change nothing else.
-3. Paste the edited block into the terminal and press Enter.
+3. First make a window that keeps running after you close the browser — type this
+   one line and press Enter:
+
+   ```bash
+   tmux new -s mine
+   ```
+
+   Your prompt looks the same, but you're now *inside* that window. (If it says
+   `duplicate session: mine`, you already made one earlier — type
+   `tmux attach -t mine` instead, then continue.)
+
+4. Now paste your edited block and press Enter:
 
 ```bash
 export WALLET_ADDR="0xYOUR_0x_ADDRESS"
@@ -78,13 +93,19 @@ export XRON_CORE="$HOME/xron/core"
 export XRON_CACHE="$HOME/.xron-cache"
 export XRON_RIGID=1
 export PULSE_PORT=8737
-cd ~/xron
-tmux new -s mine 'bash docker/entrypoint.sh; echo; echo "[miner stopped — read any error above]"; bash'
+cd ~/xron && bash docker/entrypoint.sh
 ```
 
-The screen switches into the live miner. The **first** start spends a few minutes
-compiling for your exact card ("compiling the argon2-gpu kernel…") — let it. Then
-you'll see hashrate lines. That means it's working.
+The **first** start spends a few minutes compiling for your exact card
+("compiling the argon2-gpu kernel…") — let it. Then you'll see hashrate lines.
+That means it's working.
+
+> **One thing that looks alarming but isn't:** it prints a big **`CLAIM THIS RIG`**
+> box with a message to sign. That's just informational. Your *owner* address is
+> already registered on X1 (one `register_owner` covers every rig you run), so this
+> box is claimed automatically — you do **not** sign or do anything with that
+> message. It prints on every startup because the rig can't see the chain to know
+> it's already claimed.
 
 ---
 
@@ -109,9 +130,23 @@ browser terminal open:
 
 - **XENBLOCKS (XNM):** within a few minutes your **0x address** should start
   showing blocks on the XENBLOCKS leaderboard. It submits automatically.
-- **SOLPOW:** your trusted attester box picks the rig up on its own and mints
-  SOLPOW to your X1 payout — nothing else to do on the rig. (If you mapped 8737
-  in Step 1, it'll find it; if not, ping me.)
+- **Showing up on the SOLPOW explorer:** the rig serves a signed heartbeat feed
+  on port **8737** — but it does **not** reach the site by itself. An always-on
+  box has to *pull* that feed; the operator runs, once per rig:
+  ```bash
+  npx ts-node onchain/app/pulse_intake.ts --from http://<this-rig-host>:8737 --feed ~/.xron/pulse.jsonl --interval 15
+  ```
+  That poller (plus the stats publisher) is what puts your live hashrate and
+  "rigs online" on the explorer. If you run your own pool, point it at this box's
+  mapped 8737; if you mine into someone else's, they run it. (`ATTESTER_URL` push
+  mode ships only *block* pulses — it credits blocks but shows **no** live
+  hashrate, so pull is the one that makes the rig visible.)
+- **SOLPOW mint:** the same pulled feed carries your block pulses to the attester,
+  which settles SOLPOW to your X1 payout. Heads-up: the mint leg is currently
+  gated on the attester / Factory work — the rig and the feed are done, minting
+  catches up when that lands. The rig only ever holds your public addresses; the
+  attester (which spends XNT and holds the admin key) always runs on the trusted
+  box, never on the rented rig.
 
 ---
 
@@ -121,8 +156,13 @@ browser terminal open:
   (or dropped a quote). Redo Step 4.
 - `nvidia-smi not found` / `no GPUs` → the instance isn't a GPU box or didn't boot
   right; destroy it and rent another.
-- Build errors during "compiling the kernel" → usually a too-old image; make sure
-  you used the `12.8.1-devel` image from Step 1.
+- **`argon2::cuda::CudaException — what(): unknown error`** (then `BrokenPipe` /
+  `xron_hash pipeline failed`) → you're on a **CUDA 13** image. The kernel builds
+  but crashes at launch. Destroy the box and re-rent it with the image set to
+  `nvidia/cuda:12.8.1-devel-ubuntu22.04` (Step 1) — a 12.x image fixes it. The GPU
+  is fine; only the CUDA version is wrong.
+- Build errors during "compiling the kernel" → wrong CUDA image; make sure you set
+  the `12.8.1-devel` image from Step 1 (not a 13.x one).
 
 Send me a screenshot of the terminal and I'll tell you exactly what's up.
 
