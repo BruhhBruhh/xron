@@ -13,8 +13,9 @@ import time
 
 from . import display, views
 from .config import MinerConfig
-from .difficulty import fetch_difficulty
-from .miner import Stats, mine
+from .difficulty import DifficultyWatch, fetch_difficulty
+from .outbox import memory_cost
+from .miner import LiveHasher, Retuner, Stats, live_events, mine
 from .protocol import Argon2Params, account_to_salt
 
 
@@ -79,6 +80,10 @@ def main(argv: list[str]) -> int:
     cfg = MinerConfig(account=args.account, worker=args.worker,
                       objective=args.objective, execute=args.execute)
     m = args.difficulty if args.difficulty is not None else fetch_difficulty(fallback=10000)
+    # Follow the network while mining, unless --difficulty pinned a value.
+    watch = DifficultyWatch(int(m), every=float(os.environ.get("XRON_DIFFICULTY_POLL", "10")))
+    if args.difficulty is None:
+        watch.start()
 
     # rigID live telemetry (thesis §4/§11): opt-in signed "pulse" feed. Before the
     # on-chain XRN program exists these go to a local JSONL sink so the read-path
@@ -100,32 +105,59 @@ def main(argv: list[str]) -> int:
             print(f"    python -m xron_core.rigid --owner {args.account} "
                   f"--payout <your-X1-address>", flush=True)
 
+    # XRN mints from XNM proofs: one pulse per XEN11 block, naming the difficulty
+    # it was mined at. The proof contains the key, and whoever has the key can
+    # claim the block, so it is published only once the server has credited it.
+    def pulse_proof(tag, encoded, key, account, attempts):
+        emitter.block(tag, attempts=attempts, difficulty=memory_cost(encoded),
+                      encoded=encoded, key=key, account=account)
+
+    def pulse_found(tag, res, st):
+        if emitter is None:
+            return
+        if tag == "xuni":           # telemetry only, carries no proof
+            emitter.block(tag, attempts=st.attempts, difficulty=memory_cost(res.encoded))
+        elif outbox is None:        # not submitting XNM, so nothing to wait for
+            pulse_proof(tag, res.encoded, res.key, args.account, st.attempts)
+
+    # Finds go to disk first; a background thread sends and retries them, so a
+    # server outage costs no blocks and a slow reply never stalls hashing.
+    # `say` routes its lines through the live view once one is running.
     submit_fn = None
-    send_pow_fn = None
+    outbox = None
+    say = [lambda msg: print(f"\n  >> {msg}", flush=True)]
     if args.execute:
-        from .submit import submit_block
+        from .outbox import Outbox, submit_record
 
-        def submit_fn(encoded, key, account, attempts, hps, worker=None,
-                      tag="normal"):
-            status, body = submit_block(encoded, key, account, attempts, hps, worker)
-            coin = display.COIN.get(tag, tag.upper())
-            print(f"\n  >> {coin} SUBMIT status={status} body={body[:160]}",
-                  flush=True)
-            return status, body
-
-        if args.attest:
-            from .submit import submit_superblock
-
-            def send_pow_fn(encoded, key, account):
-                res = submit_superblock(encoded, key, account)
+        def on_accepted(rec):
+            if rec["tag"] not in ("normal", "super"):
+                return
+            if emitter is not None:
+                pulse_proof(rec["tag"], rec["encoded"], rec["key"], rec["account"],
+                            rec.get("attempts", 0))
+            if args.attest:
+                from .submit import submit_superblock
+                res = submit_superblock(rec["encoded"], rec["key"], rec["account"])
                 if res is None:
-                    print("  >> SEND_POW skipped (no verifiable last-block records)", flush=True)
+                    say[0]("SEND_POW skipped (no verifiable last-block records)")
                 else:
-                    print(f"  >> SEND_POW status={res[0]} body={res[1][:160]}", flush=True)
-                return res
+                    say[0](f"SEND_POW status={res[0]} body={res[1][:160]}")
 
-    # Build the hasher. GPU path binds salt+params at worker start, so compute
-    # them here exactly as mine() does (same account + difficulty m).
+        outbox = Outbox(submit_record, difficulty_fn=watch.poll,
+                        on_accepted=on_accepted, log=lambda msg: say[0](msg))
+        submit_fn = outbox.put
+
+    # GPU workers bind salt + difficulty when they start, so the Retuner replaces
+    # the worker when the network's difficulty moves.
+    def retuner(make, units=1, vram_mib=None):
+        return Retuner(make, lambda: watch.current, int(m), args.batch, vram_mib=vram_mib,
+                       units=units, log=lambda msg: say[0](msg))
+
+    def params_at(difficulty: int) -> Argon2Params:
+        return Argon2Params(memory_cost=difficulty, time_cost=cfg.time_cost,
+                            parallelism=cfg.parallelism)
+
+    salt = account_to_salt(args.account)
     hasher = None
     if args.gpu:
         if not os.path.exists(args.xron_hash):
@@ -134,12 +166,18 @@ def main(argv: list[str]) -> int:
                   file=sys.stderr)
             return 2
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "gpu"))
-        from cuda_backend import PipelinedGpuHasher  # noqa: E402
-        salt = account_to_salt(args.account)
-        params = Argon2Params(memory_cost=int(m), time_cost=cfg.time_cost,
-                              parallelism=cfg.parallelism)
-        hasher = PipelinedGpuHasher(args.xron_hash, salt, params,
-                                    batch=args.batch, depth=args.depth)
+        from cuda_backend import PipelinedGpuHasher, card_memory_mib  # noqa: E402
+        hasher = LiveHasher(retuner(
+            lambda d, batch: PipelinedGpuHasher(args.xron_hash, salt, params_at(d),
+                                                batch=batch, depth=args.depth),
+            vram_mib=card_memory_mib()))
+    elif not args.scan:
+        from .hasher import Argon2CpuHasher
+
+        class _Cpu(Argon2CpuHasher):
+            def close(self) -> None: ...
+
+        hasher = LiveHasher(retuner(lambda d, batch: _Cpu()))
 
     hname = "gpu-cuda-scan" if args.scan else (hasher.name if hasher is not None else "cpu-argon2")
     mode = "EXECUTE (submitting)" if args.execute else "dry-run"
@@ -160,22 +198,16 @@ def main(argv: list[str]) -> int:
         print(views.hint_line(args.view, color=True), flush=True)
         holder: dict[str, Stats | None] = {"st": None}
         renderer = views.LiveRenderer(lambda: holder["st"], view=args.view, color=True)
+        say[0] = lambda msg: renderer.post_event(f"  >> {msg}")
 
         def tick(st: Stats) -> None:
             holder["st"] = st
             if emitter is not None:
-                emitter.beat(hps=st.hashes_per_second, attempts=st.attempts, difficulty=int(m))
+                emitter.beat(hps=st.hashes_per_second, attempts=st.attempts, difficulty=watch.current)
 
         def on_found(tag: str, res, st: Stats) -> None:
             holder["st"] = st
-            if emitter is not None:
-                # XRN mints from XNM proofs = every XEN11 block (normal + super),
-                # one emission each. Attach the proof for XEN11; XUNI is telemetry.
-                if tag in ("normal", "super"):
-                    emitter.block(tag, attempts=st.attempts, difficulty=int(m),
-                                  encoded=res.encoded, key=res.key, account=args.account)
-                else:
-                    emitter.block(tag, attempts=st.attempts, difficulty=int(m))
+            pulse_found(tag, res, st)
             renderer.post_event(
                 display.fmt_found(tag, st.attempts, res.encoded[-24:], color=True))
     else:
@@ -189,7 +221,7 @@ def main(argv: list[str]) -> int:
 
         def tick(st: Stats) -> None:
             if emitter is not None:
-                emitter.beat(hps=st.hashes_per_second, attempts=st.attempts, difficulty=int(m))
+                emitter.beat(hps=st.hashes_per_second, attempts=st.attempts, difficulty=watch.current)
             now = time.monotonic()
             if now - _last[0] < _every:
                 return
@@ -199,14 +231,7 @@ def main(argv: list[str]) -> int:
             sys.stdout.flush()
 
         def on_found(tag: str, res, st: Stats) -> None:
-            if emitter is not None:
-                # XRN mints from XNM proofs = every XEN11 block (normal + super),
-                # one emission each. Attach the proof for XEN11; XUNI is telemetry.
-                if tag in ("normal", "super"):
-                    emitter.block(tag, attempts=st.attempts, difficulty=int(m),
-                                  encoded=res.encoded, key=res.key, account=args.account)
-                else:
-                    emitter.block(tag, attempts=st.attempts, difficulty=int(m))
+            pulse_found(tag, res, st)
             sys.stdout.write(
                 display.fmt_found(tag, st.attempts, res.encoded[-24:], color=False) + "\n")
             sys.stdout.flush()
@@ -214,6 +239,11 @@ def main(argv: list[str]) -> int:
     worker = None
     if renderer is not None:
         renderer.start()
+    if outbox is not None:
+        waiting = outbox.count()
+        if waiting:
+            say[0](f"OUTBOX {waiting} find(s) saved earlier on this rig, sending")
+        outbox.start()
     try:
         if args.scan:
             # Option 2: the C worker does keygen+scan; we just consume hits.
@@ -222,26 +252,28 @@ def main(argv: list[str]) -> int:
                       f"(build with core/gpu/compile_glue.sh)", file=sys.stderr)
                 return 2
             sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "gpu"))
-            from cuda_backend import XronMineWorker  # noqa: E402
+            from cuda_backend import XronMineWorker, card_memory_mib  # noqa: E402
             from .miner import scan_mine
-            salt = account_to_salt(args.account)
-            params = Argon2Params(memory_cost=int(m), time_cost=cfg.time_cost,
-                                  parallelism=cfg.parallelism)
-            worker = XronMineWorker(args.mine_exe, salt, params, batch=args.batch,
-                                    depth=args.depth)
-            st = scan_mine(cfg, worker.events(), difficulty=m, submit_fn=submit_fn,
-                           send_pow_fn=send_pow_fn, on_found=on_found, tick=tick,
+            worker = retuner(
+                lambda d, batch: XronMineWorker(args.mine_exe, salt, params_at(d),
+                                                batch=batch, depth=args.depth),
+                units=args.depth, vram_mib=card_memory_mib())
+            st = scan_mine(cfg, live_events(worker), difficulty=m, submit_fn=submit_fn,
+                           on_found=on_found, tick=tick,
                            max_seconds=(args.seconds or None), max_blocks=args.max_blocks)
         else:
             st = mine(cfg, hasher=hasher, difficulty=m, max_attempts=args.max_attempts,
                       max_seconds=(args.seconds or None), on_found=on_found,
-                      tick=tick, submit_fn=submit_fn, send_pow_fn=send_pow_fn,
+                      tick=tick, submit_fn=submit_fn,
                       batch=(args.batch if args.gpu else None))
     except KeyboardInterrupt:
         if renderer is not None:
             renderer.stop()
         print("\n^C"); return 130
     finally:
+        watch.stop()
+        if outbox is not None:
+            outbox.stop(drain=10.0)
         if renderer is not None:
             renderer.stop()
         if hasher is not None and hasattr(hasher, "close"):

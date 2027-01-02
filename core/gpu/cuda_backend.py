@@ -92,11 +92,19 @@ class XronMineWorker:
     ``events()`` yields ``("prog", n)`` / ``("hit", tag, key, encoded)``.
     """
     def __init__(self, exe: str, salt: bytes, params, batch: int = 512,
-                 depth: int = 3) -> None:
+                 depth: int = 3, challenge_prefix: str | None = None) -> None:
+        # Sovereign/challenge mode: pass the per-epoch key prefix
+        # ("XRON1|<challenge>|<rigID>|<account>|") to the worker via env. The worker
+        # then does counter keygen (key = sha256(prefix + grind)) instead of random,
+        # and emits the grind in each HIT so the verifier can re-derive the key.
+        self.sovereign = bool(challenge_prefix)
+        env = dict(os.environ)
+        if self.sovereign:
+            env["XRON_CHALLENGE_PREFIX"] = challenge_prefix  # type: ignore[assignment]
         self.p = subprocess.Popen(
             [exe, salt.hex(), str(params.time_cost), str(params.memory_cost),
              str(params.parallelism), str(params.hash_len), str(batch), str(depth)],
-            stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, env=env,
         )
 
     def events(self):
@@ -109,9 +117,16 @@ class XronMineWorker:
                 except ValueError:
                     pass
             elif line.startswith("HIT "):
-                parts = line.split(" ", 3)
-                if len(parts) == 4:
-                    yield ("hit", int(parts[1]), parts[2], parts[3])
+                if self.sovereign:
+                    # HIT <tag> <grind> <key> <encoded>
+                    parts = line.split(" ", 4)
+                    if len(parts) == 5:
+                        yield ("hit", int(parts[1]), parts[3], parts[4], int(parts[2]))
+                else:
+                    # HIT <tag> <key> <encoded>
+                    parts = line.split(" ", 3)
+                    if len(parts) == 4:
+                        yield ("hit", int(parts[1]), parts[2], parts[3])
 
     def close(self) -> None:
         try:
@@ -119,6 +134,20 @@ class XronMineWorker:
             self.p.wait(timeout=5)
         except Exception:
             self.p.kill()
+            self.p.wait()       # its GPU memory must be free before a replacement starts
+
+
+def card_memory_mib() -> int | None:
+    """Total memory of the card this process mines on, or None if unknown."""
+    card = os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0].strip() or "0"
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "-i", card, "--query-gpu=memory.total",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, timeout=10, check=True).stdout
+        return int(out.split()[0])
+    except Exception:
+        return None
 
 
 def make_cuda_backend(exe: str, salt: bytes, params):
@@ -161,7 +190,7 @@ class PipelinedGpuHasher:
     name = "gpu-cuda-pipelined"
 
     def __init__(self, exe: str, salt: bytes, params, batch: int = 512,
-                 depth: int = 3) -> None:
+                 depth: int = 3, key_fn=None) -> None:
         # Imported here (not at module load) so the GPL glue module stays
         # importable without xron_core on the path; the MIT core owns this logic.
         from xron_core.protocol import generate_key
@@ -171,6 +200,12 @@ class PipelinedGpuHasher:
         self._generate_key = generate_key
         self._encode_phc = encode_phc
         self._HashResult = HashResult
+        # Sovereign/challenge mode: if key_fn is given, keys are key_fn(grind) and
+        # the grind counter rides on each HashResult so the verifier can re-derive
+        # (challenge.py). None -> inherit mode (random generate_key, grind None).
+        # Keygen stays Python-side here, so the GPL worker is unchanged.
+        self._key_fn = key_fn
+        self._grind = 0
 
         self.salt = salt
         self.params = params
@@ -205,15 +240,24 @@ class PipelinedGpuHasher:
             n = self.batch
             header = f"{n}\n".encode()
             gen = self._generate_key
+            kf = self._key_fn
             i = 0
             while not self._stop.is_set():
-                keys = [gen() for _ in range(n)]
+                if kf is not None:
+                    pairs = []
+                    for _ in range(n):
+                        g = self._grind
+                        self._grind += 1
+                        pairs.append((kf(g), g))
+                else:
+                    pairs = [(gen(), None) for _ in range(n)]
+                keys = [k for k, _ in pairs]
                 payload = header + ("\n".join(keys) + "\n").encode()
                 # Enqueue BEFORE writing so the reader always finds the matching
                 # keys by the time the digests come back (FIFO == pipe order).
                 # Blocks once `depth` batches are unconsumed — that's the limit.
                 _dbg(f"feeder: batch {i} inflight.put (qsize={self._inflight.qsize()})")
-                self._inflight.put(keys)
+                self._inflight.put(pairs)
                 if self._stop.is_set():
                     break
                 _dbg(f"feeder: batch {i} write {len(payload)}B")
@@ -243,9 +287,9 @@ class PipelinedGpuHasher:
                         return
                     raws.append(bytes.fromhex(line.decode().strip()))
                 _dbg(f"reader: batch {i} read {n} lines")
-                keys = self._inflight.get()
-                results = [HashResult(key=k, encoded=encode(r, salt, params))
-                           for k, r in zip(keys, raws)]
+                pairs = self._inflight.get()
+                results = [HashResult(key=k, encoded=encode(r, salt, params), grind=g)
+                           for (k, g), r in zip(pairs, raws)]
                 _dbg(f"reader: batch {i} done.put (qsize={self._done.qsize()})")
                 self._done.put(results)
                 _dbg(f"reader: batch {i} done.put OK")
@@ -293,6 +337,10 @@ class PipelinedGpuHasher:
         except Exception:
             pass
         try:
+            # The worker keeps no state, so don't wait for it to finish a batch
+            # nobody will read (it would block on a full stdout pipe).
+            self.p.terminate()
             self.p.wait(timeout=5)
         except Exception:
             self.p.kill()
+            self.p.wait()       # its GPU memory must be free before a replacement starts

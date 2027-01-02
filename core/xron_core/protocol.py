@@ -74,6 +74,20 @@ def generate_key(rng: random.Random | None = None) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def challenge_key(challenge: str, rigid_b58: str, account: str, grind: int) -> str:
+    """XRON sovereign-mode password (challenge.py). Unlike generate_key (a random
+    grind used in inherit mode), this COMMITS the epoch challenge, the rig and the
+    owner into the argon2 input — only `grind` varies across attempts. Because the
+    challenge is inside the hash, work done before the challenge was published is
+    worthless, which is the freshness guarantee. The verifier re-derives this exact
+    key from (epoch's challenge, rigID, account, grind) instead of trusting a
+    carried key, so it can only accept fresh, rig-bound work."""
+    acct = account[2:] if account[:2].lower() == "0x" else account
+    return hashlib.sha256(
+        f"XRON1|{challenge}|{rigid_b58}|{acct.lower()}|{grind}".encode()
+    ).hexdigest()
+
+
 def hash_segment(encoded: str) -> str:
     """The final '$'-delimited segment of a PHC string (the base64 hash)."""
     return encoded.split("$")[-1]

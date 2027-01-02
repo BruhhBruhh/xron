@@ -31,6 +31,22 @@ Two options; `build_rig.sh` builds the stock bench first (guaranteed signal):
    the real `cuda_raw_backend` behind `GpuHasher`.
 2. A persistent glue process for the live miner hot loop (avoids per-batch spawn).
 
+## Sovereign (epoch-challenge) mode on GPU
+`--sovereign` binds every proof to the current epoch challenge (see
+`core/xron_core/challenge.py`) by deriving the argon2 password as
+`sha256("XRON1|<challenge>|<rigID>|<account>|<grind>")` instead of a random key.
+
+- **`--gpu` (pipelined path):** keygen stays Python-side (`PipelinedGpuHasher`
+  takes a `key_fn`), so the GPL worker is unchanged — **no rebuild needed**. The
+  grind counter rides on each `HashResult` so the verifier re-derives the key.
+- **`--scan` (C-side keygen, `xron_mine`):** the worker does the challenge keygen
+  itself. Pass the prefix via `XRON_CHALLENGE_PREFIX` (the CLI sets this); it
+  emits `HIT <tag> <grind> <key> <encoded>`. The SHA-256 + `gen_key_challenge` in
+  `xron_scan.h` reproduce `protocol.challenge_key` **byte-for-byte**
+  (`test_challenge_key`, off-GPU). This path **requires rebuilding `xron_mine`**
+  (`build_rig.sh`) on the rig — an older binary ignores the env and emits the
+  4-field HIT, which the sovereign driver drops.
+
 ## Auto-tuner (DESIGN.md)
 `batch × lanes` is the non-privileged lever (vast denies `nvidia-smi -pl`). Size the
 batch to the VRAM budget (6/8/12 GB) and the objective (fast / effective / balanced).

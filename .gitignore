@@ -23,3 +23,5 @@ build/
 __pycache__/
 *.pyc
 .DS_Store
+WHERE-WE-ARE.md
+attic/

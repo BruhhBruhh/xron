@@ -33,6 +33,15 @@ RawBatchFn = Callable[[bytes, Argon2Params, Sequence[str]], list[bytes]]
 class HashResult:
     key: str       # the password that produced this hash (submitted as "key")
     encoded: str   # the PHC-encoded argon2id string that gets pattern-matched
+    grind: int | None = None  # challenge-mode grind counter (None in inherit mode)
+
+
+# A key factory turns a grind counter into the argon2 password. In inherit mode it
+# is None (keys are random, via generate_key). In sovereign/challenge mode the
+# caller passes `lambda g: challenge_key(chal, rigID, account, g)` so each attempt
+# commits the epoch challenge; the grind is carried on HashResult so the verifier
+# can re-derive the key (challenge.py, protocol.challenge_key).
+KeyFn = Callable[[int], str]
 
 
 class Hasher(abc.ABC):
@@ -52,12 +61,20 @@ class Argon2CpuHasher(Hasher):
     as the reference miner's passlib backend), so the encoded output is identical."""
     name = "cpu-argon2"
 
-    def __init__(self) -> None:
+    def __init__(self, key_fn: KeyFn | None = None) -> None:
         if not _HAVE_ARGON2:
             raise RuntimeError("argon2-cffi not installed - `pip install argon2-cffi`")
+        self._key_fn = key_fn
+        self._grind = 0
 
     def hash_one(self, salt: bytes, params: Argon2Params) -> HashResult:
-        key = generate_key()
+        if self._key_fn is not None:
+            g = self._grind
+            self._grind += 1
+            key = self._key_fn(g)
+        else:
+            g = None
+            key = generate_key()
         encoded = hash_secret(
             key.encode(), salt,
             time_cost=params.time_cost,
@@ -67,7 +84,7 @@ class Argon2CpuHasher(Hasher):
             type=Type.ID,
             version=params.version,
         ).decode()
-        return HashResult(key=key, encoded=encoded)
+        return HashResult(key=key, encoded=encoded, grind=g)
 
 
 def cpu_raw_backend(salt: bytes, params: Argon2Params, keys: Sequence[str]) -> list[bytes]:
@@ -101,15 +118,24 @@ class GpuHasher(Hasher):
     """
     name = "gpu-cuda"
 
-    def __init__(self, raw_batch_fn: RawBatchFn = cuda_raw_backend, batch: int = 4096) -> None:
+    def __init__(self, raw_batch_fn: RawBatchFn = cuda_raw_backend, batch: int = 4096,
+                 key_fn: KeyFn | None = None) -> None:
         self._raw = raw_batch_fn
         self.batch = batch
+        self._key_fn = key_fn
+        self._grind = 0
 
     def hash_batch(self, salt: bytes, params: Argon2Params, n: int) -> list[HashResult]:
-        keys = [generate_key() for _ in range(n)]
+        if self._key_fn is not None:
+            grinds = list(range(self._grind, self._grind + n))
+            self._grind += n
+            keys = [self._key_fn(g) for g in grinds]
+        else:
+            grinds = [None] * n
+            keys = [generate_key() for _ in range(n)]
         raws = self._raw(salt, params, keys)
-        return [HashResult(key=k, encoded=encode_phc(r, salt, params))
-                for k, r in zip(keys, raws)]
+        return [HashResult(key=k, encoded=encode_phc(r, salt, params), grind=g)
+                for k, r, g in zip(keys, raws, grinds)]
 
     def hash_one(self, salt: bytes, params: Argon2Params) -> HashResult:
         return self.hash_batch(salt, params, 1)[0]

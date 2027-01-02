@@ -65,6 +65,21 @@ int main(int argc, char **argv) {
     uint64_t seed = argc > 8 ? strtoull(argv[8], nullptr, 10) : seed_from_urandom();
     const uint32_t VERSION = 19;
 
+    // Sovereign/challenge mode (challenge.py): XRON_CHALLENGE_PREFIX =
+    // "XRON1|<challenge>|<rigID>|<account>|". When set, keygen is
+    // sha256(prefix + grind) instead of random, and each HIT carries its grind so
+    // the verifier can re-derive the key. XRON_GRIND_BASE (default a urandom draw)
+    // offsets the counter so a restart within an epoch doesn't refind the same
+    // proofs. The prefix MUST match challenge_key's preimage byte for byte.
+    const char *cprefix = getenv("XRON_CHALLENGE_PREFIX");
+    const bool sovereign = cprefix && *cprefix;
+    const std::string prefix = sovereign ? std::string(cprefix) : std::string();
+    uint64_t next_grind = 0;
+    if (sovereign) {
+        if (const char *gb = getenv("XRON_GRIND_BASE")) next_grind = strtoull(gb, nullptr, 10);
+        else next_grind = seed_from_urandom();
+    }
+
     argon2::cuda::GlobalContext global;
     auto &devs = global.getAllDevices();
     if (devs.empty()) { std::cerr << "no cuda device\n"; return 3; }
@@ -81,9 +96,11 @@ int main(int argc, char **argv) {
     // argon2-gpu builds as C++11 (no std::make_unique) — match xron_hash.cpp.
     std::vector<std::unique_ptr<argon2::cuda::ProcessingUnit>> units((size_t)depth);
     std::vector<std::vector<char>> keys((size_t)depth);     // keys[slot][batch*64]
+    std::vector<std::vector<uint64_t>> grinds((size_t)depth); // grinds[slot][batch] (sovereign)
     for (int s = 0; s < depth; ++s) {
         units[s].reset(new argon2::cuda::ProcessingUnit(&ctx, &params, &dev, (size_t)batch, false, false));
         keys[s].resize((size_t)batch * 64);
+        grinds[s].resize((size_t)batch);
     }
 
     // Exit cleanly when the driver goes away: SIGPIPE (closed stdout) and
@@ -105,7 +122,13 @@ int main(int argc, char **argv) {
     auto fill_and_launch = [&](int s) {
         for (int i = 0; i < batch; ++i) {
             char *k = &keys[(size_t)s][(size_t)i * 64];
-            xron::gen_key_hex(rng, k);
+            if (sovereign) {
+                uint64_t g = next_grind++;
+                grinds[(size_t)s][(size_t)i] = g;
+                xron::gen_key_challenge(prefix, g, k);   // key = sha256(prefix + grind)
+            } else {
+                xron::gen_key_hex(rng, k);
+            }
             units[s]->setPassword((size_t)i, k, 64);
         }
         units[s]->beginProcessing();                 // async launch on slot s's stream
@@ -129,7 +152,11 @@ int main(int argc, char **argv) {
             }
             int tag = xron::classify(enc);
             if (tag) {
-                std::cout << "HIT " << tag << " " << std::string(key, 64) << " " << enc << "\n";
+                if (sovereign)   // HIT <tag> <grind> <key> <encoded>
+                    std::cout << "HIT " << tag << " " << grinds[(size_t)s][(size_t)i]
+                              << " " << std::string(key, 64) << " " << enc << "\n";
+                else             // HIT <tag> <key> <encoded>
+                    std::cout << "HIT " << tag << " " << std::string(key, 64) << " " << enc << "\n";
                 std::cout.flush();
             }
         }

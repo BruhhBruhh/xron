@@ -40,9 +40,10 @@ import os
 import sys
 from dataclasses import dataclass
 
-from . import rigid
+from . import challenge, rigid
 from .protocol import (
     account_to_salt,
+    challenge_key,
     is_normal_block,
     is_superblock,
     is_xuni_pattern,
@@ -147,9 +148,16 @@ def verify_pulse(rec: dict) -> ProofResult:
     key = rec.get("key")
     account = rec.get("account")
     tag = rec.get("tag", "")
+    # Sovereign/challenge mode (challenge.py): a proof that carries an `epoch`
+    # commits an XRON challenge and a `grind`; the verifier DERIVES the key rather
+    # than trusting the carried one. Inherit mode (epoch None) is the legacy path.
+    epoch = rec.get("epoch")
+    grind = rec.get("grind")
     if not (rid and work and sig and nonce is not None):
         return ProofResult(False, "pulse missing rigID/work/sig/nonce", rigid=rid)
-    if encoded is None or key is None or account is None:
+    # In challenge mode the key is re-derived, so it need not be carried; inherit
+    # mode still requires it.
+    if encoded is None or account is None or (key is None and epoch is None):
         return ProofResult(False, "block pulse carries no proof (encoded/key/account)",
                            rigid=rid, tag=tag, nonce=nonce)
 
@@ -167,8 +175,28 @@ def verify_pulse(rec: dict) -> ProofResult:
     except ValueError:
         return ProofResult(False, "signature is not valid hex", rigid=rid, nonce=nonce)
 
-    # 2. the signed work-ref commits THIS proof
-    if work != proof_work_ref(tag, encoded):
+    # 1b. CHALLENGE MODE — freshness + key derivation. The epoch must be live
+    # (current or within FRESHNESS_EPOCHS), and the key is RE-DERIVED from that
+    # epoch's challenge, the rigID and the owner — so a proof can only verify
+    # against the challenge it actually committed. A stale epoch is rejected before
+    # spending any argon2; a grind or carried key that disagrees is rejected too.
+    if epoch is not None:
+        if grind is None:
+            return ProofResult(False, "challenge-mode proof missing grind",
+                               rigid=rid, tag=tag, nonce=nonce)
+        if not challenge.is_fresh(int(epoch)):
+            age = challenge.current_epoch() - int(epoch)
+            return ProofResult(False, f"stale proof: epoch {epoch} (age {age}) outside freshness window",
+                               rigid=rid, tag=tag, difficulty=d, nonce=nonce)
+        chal = challenge.challenge_for(int(epoch))
+        derived = challenge_key(chal, rid, account, int(grind))
+        if key is not None and key != derived:
+            return ProofResult(False, "carried key != challenge-derived key",
+                               rigid=rid, tag=tag, nonce=nonce)
+        key = derived
+
+    # 2. the signed work-ref commits THIS proof (and the epoch, in challenge mode)
+    if work != proof_work_ref(tag, encoded, int(epoch) if epoch is not None else None):
         return ProofResult(False, "work-ref does not commit the carried proof",
                            rigid=rid, tag=tag, nonce=nonce)
 
@@ -257,6 +285,81 @@ def selftest() -> int:
     return 0
 
 
+def selftest_challenge() -> int:
+    """Prove the sovereign challenge-response path end to end: a challenge-bound
+    key mines a proof, verify_pulse re-derives that key from the epoch challenge
+    and accepts, and every freshness/grind tamper is rejected. Falls back to the
+    crypto core (derivation + epoch binding + re-hash) if no rare block turns up."""
+    import tempfile
+    from .hasher import Argon2CpuHasher
+    from .protocol import Argon2Params, classify
+    from .pulse import PulseEmitter
+
+    if not _HAVE_ARGON2:
+        print("proof challenge selftest: SKIP (argon2-cffi not installed)")
+        return 0
+
+    account = "0x000000000000000000000000000000000000dEaD"
+    difficulty = 256
+    salt = account_to_salt(account)
+    epoch = challenge.current_epoch()
+    chal = challenge.challenge_for(epoch)
+
+    d = tempfile.mkdtemp(prefix="xron-chal-")
+    em = PulseEmitter(account, sink_path=os.path.join(d, "pulse.jsonl"),
+                      key_path=os.path.join(d, "rig.key"),
+                      nonce_path=os.path.join(d, "nonce"))
+    rid = em.rigid
+    hasher = Argon2CpuHasher(key_fn=lambda g: challenge_key(chal, rid, account, g))
+    params = Argon2Params(memory_cost=difficulty)
+
+    # A genuine XEN11 pattern is ~unfindable by brute force in a test (same reason
+    # the inherit selftest falls back), so we exercise the challenge MACHINERY on a
+    # plain probe hash: a correct proof must pass every challenge stage and stop
+    # ONLY at the block-kind pattern; each tamper must be rejected at its stage,
+    # BEFORE the pattern check. That covers freshness, grind binding and key
+    # re-derivation without depending on luck.
+    probe = hasher.hash_one(salt, params)
+    g = int(probe.grind)
+
+    # crypto core: derived key re-hashes; a different epoch yields a different key
+    assert recompute_encoded(probe.key, account, difficulty) == probe.encoded, \
+        "challenge-derived key does not re-hash"
+    assert challenge_key(challenge.challenge_for(epoch + 1), rid, account, g) != probe.key, \
+        "epoch is not bound into the challenge key"
+    assert not challenge.is_fresh(epoch - challenge.FRESHNESS_EPOCHS - 1), \
+        "freshness window accepts an old epoch"
+
+    # Build a real (signed) block pulse for the probe via the production path.
+    rec = em.block("normal", attempts=1, difficulty=difficulty, encoded=probe.encoded,
+                   key=probe.key, account=account, epoch=epoch, grind=g)
+    r = verify_pulse(rec)
+    # got past challenge derivation + work-ref + argon2 re-hash; only the pattern
+    # fails (or, astronomically, it really is XEN11 and verifies).
+    assert r.ok or "claimed kind" in r.reason, \
+        f"challenge stages did not pass on a valid proof: {r.reason}"
+
+    # key need not be carried — the verifier RE-DERIVES it and reaches the same stage
+    rec_nokey = {k: v for k, v in rec.items() if k != "key"}
+    assert verify_pulse(rec_nokey).reason == r.reason, \
+        "verifier could not re-derive the key without a carried key"
+
+    # tampers, each rejected at its own stage with the right reason
+    stale = verify_pulse({**rec, "epoch": epoch - challenge.FRESHNESS_EPOCHS - 1})
+    assert (not stale.ok) and "stale" in stale.reason, f"stale epoch not rejected: {stale.reason}"
+    assert not verify_pulse({**rec, "epoch": epoch + 5}).ok, "future epoch accepted"
+    badg = verify_pulse({**rec, "grind": g + 1})
+    assert (not badg.ok) and "challenge-derived" in badg.reason, f"wrong grind not caught: {badg.reason}"
+    tampered = verify_pulse({**rec, "encoded": rec["encoded"][:-4] + "AAAA"})
+    assert (not tampered.ok) and "work-ref" in tampered.reason, f"tampered encoded not caught: {tampered.reason}"
+
+    print(f"proof challenge selftest: OK  (epoch {epoch}, D={difficulty}; "
+          f"freshness+grind+re-derivation+work-ref all enforced)")
+    print(f"  rigID : {rid}")
+    print(f"  work  : {rec['work']}")
+    return 0
+
+
 # --- CLI ---------------------------------------------------------------------
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="xron_core.proof",
@@ -269,7 +372,8 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     if args.selftest:
-        return selftest()
+        rc = selftest()
+        return rc or selftest_challenge()
 
     if not os.path.exists(args.sink):
         print(f"no pulse feed at {args.sink}", file=sys.stderr)

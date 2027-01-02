@@ -46,6 +46,7 @@ COPY core/xron_core/miner.py      xron_core/miner.py
 COPY core/xron_core/protocol.py   xron_core/protocol.py
 COPY core/xron_core/difficulty.py xron_core/difficulty.py
 COPY core/xron_core/submit.py     xron_core/submit.py
+COPY core/xron_core/outbox.py     xron_core/outbox.py
 COPY core/xron_core/display.py    xron_core/display.py
 COPY core/xron_core/views.py      xron_core/views.py
 COPY core/xron_core/rigid.py      xron_core/rigid.py

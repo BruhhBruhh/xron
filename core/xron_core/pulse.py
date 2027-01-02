@@ -31,14 +31,19 @@ def _default_nonce_path() -> str:
     return os.path.join(cache, "rigid", "nonce")
 
 
-def proof_work_ref(tag: str, encoded: str) -> str:
+def proof_work_ref(tag: str, encoded: str, epoch: int | None = None) -> str:
     """Canonical on-chain work-ref committing a real accepted block: the block
     kind plus sha256 of its argon2 PHC string. Compact (fits `work_ref: String`)
     and 1:1 with the proof, so the rig's signature over it (submission_message)
     binds this exact proof — not a restated or fabricated one. The §7.2 verifier
     (proof.py) re-derives the same digest from the carried `encoded` and checks
-    it against the argon2 re-hash before any XRN mints."""
-    return f"{tag}:{hashlib.sha256(encoded.encode()).hexdigest()}"
+    it against the argon2 re-hash before any XRN mints.
+
+    Sovereign/challenge mode passes `epoch`, so the signature also commits the
+    epoch the proof was mined in (challenge.py) — the freshness binding. Inherit
+    mode omits it and the work-ref is unchanged (backward compatible)."""
+    h = hashlib.sha256(encoded.encode()).hexdigest()
+    return f"{tag}:{h}" if epoch is None else f"{tag}:{epoch}:{h}"
 
 
 class PulseEmitter:
@@ -126,7 +131,8 @@ class PulseEmitter:
 
     def block(self, tag: str, *, attempts: int, difficulty: int,
               encoded: str | None = None, key: str | None = None,
-              account: str | None = None):
+              account: str | None = None, epoch: int | None = None,
+              grind: int | None = None):
         """Block pulse, emitted on each accepted XEN11 block.
 
         When the real argon2 proof is supplied (`encoded` = the PHC string,
@@ -139,6 +145,10 @@ class PulseEmitter:
         `account` must equal the rig owner's 0x (the salt that produced the hash),
         tying the proof to the owner who gets paid."""
         fields = {"tag": tag, "attempts": int(attempts), "D": int(difficulty)}
+        if epoch is not None:
+            fields["epoch"] = int(epoch)
+            if grind is not None:
+                fields["grind"] = int(grind)
         work = None
         if encoded is not None:
             fields["encoded"] = encoded
@@ -146,5 +156,5 @@ class PulseEmitter:
                 fields["key"] = key
             if account is not None:
                 fields["account"] = account.lower()
-            work = proof_work_ref(tag, encoded)
+            work = proof_work_ref(tag, encoded, epoch)
         return self._emit("block", fields, work=work)
